@@ -2,6 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+  // A double click on this file: browsers load no modules from a file, and the page would wait forever. The live game it is.
+  if (location.protocol === 'file:') location.replace('https://epsilonartzofficial-lab.github.io/three-banners/');
+</script>
 <title>Three Banners</title>
 <meta name="description" content="Lead the Solmark Republic in a real-time strategy battle on a dawn-lit salt desert. Three human banners at war, and a fourth that is about to return. Plays in your browser, nothing to install.">
 <link rel="canonical" href="https://epsilonartzofficial-lab.github.io/three-banners/">
@@ -14,21 +18,44 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Three war banners, gold, red and blue, over a salt desert at dawn. A fourth pole stands almost bare.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="version" content="d9530a33" data-day="22 Dec 2026">
+<meta name="channel" content="production">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Three Banners">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="app.webmanifest">
 <meta name="theme-color" content="#0c1413">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230c1413'/%3E%3Cpath d='M5 5h6v18l-3-3-3 3z' fill='%23f2a31b'/%3E%3Cpath d='M13 5h6v18l-3-3-3 3z' fill='%23d8402f'/%3E%3Cpath d='M21 5h6v18l-3-3-3 3z' fill='%232f8fe0'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600;700&family=Saira+Condensed:wght@400;500;600;700&family=Saira+Stencil+One&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/hud.css">
-<link rel="stylesheet" href="css/front.css">
+<link rel="preload" href="v/d9530a33/css/fonts/saira-stencil-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="v/d9530a33/css/fonts/saira-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="v/d9530a33/css/fonts/saira.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="v/d9530a33/css/base.css">
+<script>
+  // The title waits for its letters, but never long.
+  window.dressed = new Promise(done => {
+    const wear = () => { document.documentElement.classList.add('dressed'); done(); };
+    if (document.fonts) Promise.all(['400 40px "Saira Stencil One"', '400 20px "Saira Condensed"', '500 20px "Saira Condensed"', '600 20px "Saira Condensed"', '700 20px "Saira Condensed"', '400 16px Saira'].map(f => document.fonts.load(f))).then(wear, wear); else wear();
+    setTimeout(wear, 2800);
+  });
+</script>
+<link rel="stylesheet" href="v/d9530a33/css/hud.css">
+<link rel="stylesheet" href="v/d9530a33/css/phone.css">
+<link rel="stylesheet" href="v/d9530a33/css/front.css">
 <style>
   #boot { position: fixed; inset: 0; z-index: 30; display: grid; place-content: center; gap: 14px; text-align: center; background: #0c1413; color: #ece7d6; transition: opacity .5s; }
   #boot h1 { margin: 0; font: 400 clamp(32px, 7vw, 52px)/1.05 var(--display); }
   #boot p { margin: 0; color: #b4c2b8; max-width: 44ch; padding-inline: 16px; }
+  html:not(.dressed) #boot > * { visibility: hidden; }
   #boot.gone { opacity: 0; pointer-events: none; }
 </style>
-<script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
+<script type="importmap">{ "imports": { "three": "./v/d9530a33/lib/three.module.js" } }</script>
+<script>
+  // The newest version is on the server, and a phone may still hold the last one: look once, before anything starts.
+  (async v => { if (v === 'dev') return; try { const n = (await (await fetch('version.json?' + Date.now(), { cache: 'no-store' })).json()).v; if (n !== v && !window.threeBanners && sessionStorage.getItem('tb.try') !== n) { sessionStorage.setItem('tb.try', n); location.replace('./?v=' + n); } } catch { /* offline, or no storage: play what is here */ } })(document.querySelector('meta[name=version]').content);
+</script>
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="Battlefield"></canvas>
@@ -36,6 +63,6 @@
 <div id="caption" aria-live="off"><b></b><span></span></div>
 <div id="front"></div>
 <div id="boot"><h1>Three Banners</h1><p id="bootline">Raising the banners</p></div>
-<script type="module" src="src/main.js"></script>
+<script type="module" src="v/d9530a33/src/main.js"></script>
 </body>
 </html>
