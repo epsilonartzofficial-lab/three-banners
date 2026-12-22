@@ -1,0 +1,19 @@
+/* What ui/carry.js shows: the quiet line about a new version, and the battle that goes on. Loaded by that file, so never in the live game. */
+.carry-line { display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 18px; padding: 7px 10px 8px 16px; background: rgba(13, 22, 20, .9); box-shadow: inset 0 0 0 1px var(--line), inset 2px 0 0 var(--me); pointer-events: auto; animation: drop .3s cubic-bezier(.2, .8, .3, 1); }
+.carry-line b { font: 600 16px/1.2 var(--label); }
+.carry-line small { grid-row: 2; font: 400 14px/1.25 var(--body); color: var(--ink-2); }
+.carry-line span { grid-area: 1 / 2 / span 2; display: flex; gap: 6px; }
+.carry-line button { min-height: 34px; padding: 4px 13px; font: 600 15px/1 var(--label); color: var(--ink); background: var(--panel-3); white-space: nowrap; }
+.carry-line button.main { color: #251604; background: var(--me); }
+.carry-line button:hover { filter: brightness(1.12); }
+[data-size=phone] .carry-line { gap: 0 10px; padding: 5px 6px 5px 12px; background: var(--glass); }
+[data-size=phone] .carry-line b { font-size: 15px; }
+[data-size=phone] .carry-line small { font-size: 12.5px; }
+[data-size=phone] .carry-line button { min-height: 44px; padding: 4px 12px; }
+
+.fr-over[data-screen=carried] > .fr-shade { background: linear-gradient(90deg, rgba(var(--scrim), .92), rgba(var(--scrim), .6) 45%, rgba(var(--scrim), .22)); }
+.front-open:has([data-screen=carried]) .hud-choice { visibility: hidden; }       /* the question waits: two texts would lie over each other */
+.fr-carried { cursor: pointer; }
+.fr-news { display: flex; gap: 12px; align-items: baseline; max-width: 44ch; margin-top: 14px; font: 400 17px/1.4 var(--body); color: #ece7d6; }
+.fr-news b { flex: none; padding: 1px 8px 2px; font: 600 15px/1.3 var(--label); color: #251604; background: var(--me); }
+@media (orientation: portrait) { [data-hands=touch] .fr-over[data-screen=carried] > .fr-shade { background: linear-gradient(0deg, rgba(var(--scrim), .95), rgba(var(--scrim), .8) 40%, rgba(var(--scrim), .1) 75%); } }
