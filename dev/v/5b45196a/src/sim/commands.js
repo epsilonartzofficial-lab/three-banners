@@ -10,7 +10,7 @@ import { formation } from './formation.js';
 import { canHit } from './combat.js';
 import { cheat } from './cheats.js';
 
-const MAX_QUEUE = 99, MAX_CHAIN = 60;
+const MAX_QUEUE = 99, MAX_CHAIN = 60, TOGETHER = 22;        // TOGETHER: how far apart two neighbours of one crowd may stand
 const GIFT_PER_POINT = 30, GIFT_MOST = 20;         // alloy per point of goodwill, and the most one shipment can buy
 
 export function issue(sim, cmd) {
@@ -54,33 +54,95 @@ const ping = (sim, kind, owner, x, z, target = 0) => sim.emit({ t: 'order', kind
 
 // ---------------------------------------------------------------- going places
 
+/** A place on the ground that several units were sent to together. The orders carry its number and where it is, so that
+ *  the player sees one point for all of them and can move it (reroute). x, z of an order is each unit's own spot near it. */
+const waypoint = (sim, x, z) => ({ way: ++sim.ways, gx: x, gz: z });
+
 /** move, attackMove and patrol: one goal for all, one place in the ranks for each. */
 function march(sim, cmd, owner) {
   if (!onMap(cmd)) return false;
   const units = pick(sim, cmd, owner, mobile), { x, z } = spot(cmd);
   if (!units.length) return cmd.type === 'move' && rally(sim, cmd, owner);
-  const spots = formation(sim, units, x, z), ground = units.filter(u => !isAir(u)), extra = {};
-  if (ground.length > 1) {
-    const k = sim.nav.isBlocked(x, z) ? sim.nav.nearest(x, z, sim.nav.mainComp) : cellOf(x, z);
-    if (k >= 0) { extra.fx = cellX(k); extra.fz = cellZ(k); }
-    // an attack in formation goes at the pace of its slowest gun
-    if (cmd.type !== 'move') extra.pace = Math.min(...ground.map(u => u.def.speed)) * 1.1;
-  }
-  for (const u of units) {
-    const at = spots.get(u), last = cmd.queue && u.orders.length ? u.orders[u.orders.length - 1] : u;
-    const start = { x: last.x, z: last.z };
-    give(sim, u, newOrder(cmd.type, { x: at.x, z: at.z, ...(isAir(u) ? null : extra) }), cmd.queue);
-    // a patrol needs somewhere to come back to
-    if (cmd.type === 'patrol' && u.orders.filter(o => o.type === 'patrol').length < 2) u.orders.push(newOrder('patrol', start));
-  }
+  const spots = formation(sim, units, x, z), ground = units.filter(u => !isAir(u)), extra = shared(sim, ground, x, z), point = waypoint(sim, x, z);
+  // an attack in formation goes at the pace of its slowest gun
+  if (ground.length > 1 && cmd.type !== 'move') extra.pace = Math.min(...ground.map(u => u.def.speed)) * 1.1;
+  const orders = new Map(units.map(u => [u, newOrder(cmd.type, { ...spots.get(u), ...point, ...(isAir(u) ? null : extra) })]));
+  if (cmd.type === 'patrol') patrol(sim, units, orders, cmd.queue);
+  else for (const u of units) give(sim, u, orders.get(u), cmd.queue);
   ping(sim, cmd.type, owner, x, z);
+  return true;
+}
+/** The point a whole group finds its way to, so that an army costs one search. */
+function shared(sim, ground, x, z) {
+  if (ground.length < 2) return {};
+  const k = sim.nav.isBlocked(x, z) ? sim.nav.nearest(x, z, sim.nav.mainComp) : cellOf(x, z);
+  return k >= 0 ? { fx: cellX(k), fz: cellZ(k) } : {};
+}
+
+/**
+ * A round through every point that was given, from the last one back to the first. One point alone is no round: then the
+ * place they come from is the other end, until a second point takes its turn.
+ */
+function patrol(sim, units, orders, queue) {
+  const fresh = [];
+  for (const u of units) {
+    const order = orders.get(u), legs = queue ? u.orders.filter(o => o.type === 'patrol') : [];
+    if (!legs.length) { fresh.push(u); continue; }
+    const back = legs.find(o => o.back), newest = legs.reduce((a, b) => (b.way > a.way ? b : a));        // they walk in a circle, so the newest point need not be the last in line
+    if (back) { const i = u.orders.indexOf(back); restart(u, back); u.orders[i] = order; }
+    else if (u.orders.length < MAX_CHAIN) {
+      const i = u.orders.indexOf(newest);
+      // whoever has just been at the newest point goes on to the next one, not all the way round first
+      if (newest.walked && i === u.orders.length - 1) { restart(u, u.orders[0]); u.orders.unshift(order); }
+      else u.orders.splice(i + 1, 0, order);
+    }
+  }
+  if (!fresh.length) return;
+  const from = fresh.map(u => { const o = (queue && u.orders[u.orders.length - 1]) || u; return { u, x: o.x, z: o.z, of: o.way || 0, gx: o.gx, gz: o.gz }; });
+  for (const crowd of crowds(from)) {
+    const [a] = crowd, mid = k => crowd.reduce((s, p) => s + p[k], 0) / crowd.length;
+    const home = { ...(a.of ? waypoint(sim, a.gx, a.gz) : waypoint(sim, mid('x'), mid('z'))), of: a.of };
+    for (const { u, x, z } of crowd) { give(sim, u, orders.get(u), queue); give(sim, u, newOrder('patrol', { x, z, ...home, back: true }), true); }
+  }
+}
+/** Who comes from the same place: from one waypoint, or from ground where each has a neighbour close by. */
+function crowds(from) {
+  let out = [];
+  for (const p of from) {
+    const mine = out.filter(c => c[0].of === p.of && (p.of || c.some(q => Math.hypot(q.x - p.x, q.z - p.z) < TOGETHER)));
+    out = out.filter(c => !mine.includes(c)); out.push([...mine.flat(), p]);
+  }
+  return out;
+}
+
+/** One waypoint moves, and takes along everybody who still has it ahead, and every factory that sends its units there. Who has arrived no longer has the order, and stays. */
+function reroute(sim, cmd, owner) {
+  if (!onMap(cmd) || !isNum(cmd.way)) return false;
+  const { x, z } = spot(cmd), legs = new Map(), homes = new Map(), yards = []; let kind = '';
+  for (const u of sim.unitsOf(owner)) {
+    const o = u.orders.find(q => q.way === cmd.way); if (o) { legs.set(u, o); kind = o.type; }
+    const home = u.orders.find(q => q.back && q.of === cmd.way); if (home) homes.set(u, home);        // a patrol that comes back to this point
+    if (u.rally?.way === cmd.way) yards.push(u);
+  }
+  if (!legs.size && !yards.length) return false;
+  for (const u of yards) { u.rally.x = x; u.rally.z = z; }
+  // the far end of a patrol that the player has put somewhere is a point like any other, and stays when he adds more
+  for (const o of legs.values()) { delete o.back; delete o.of; }
+  for (const goals of legs.size ? [legs, homes] : []) {
+    const units = [...goals.keys()], spots = formation(sim, units, x, z), extra = shared(sim, units.filter(u => !isAir(u)), x, z);
+    for (const [u, o] of goals) {
+      delete o.fx; delete o.fz; Object.assign(o, spots.get(u), { gx: x, gz: z }, isAir(u) ? null : extra);
+      restart(u, o);
+    }
+  }
+  ping(sim, yards.length ? 'rally' : kind, owner, x, z);
   return true;
 }
 
 function rally(sim, cmd, owner) {
   if (!onMap(cmd)) return false;
-  const units = pick(sim, cmd, owner, u => u.def.factory || u.def.special?.type === 'spawner'), at = spot(cmd);
-  for (const u of units) u.rally = { ...at };
+  const units = pick(sim, cmd, owner, u => u.def.factory || u.def.special?.type === 'spawner'), at = spot(cmd), { way } = waypoint(sim, at.x, at.z);
+  for (const u of units) u.rally = { ...at, way };
   if (units.length) ping(sim, 'rally', owner, at.x, at.z);
   return units.length > 0;
 }
@@ -351,7 +413,7 @@ function choice(sim, cmd) {
 }
 
 const COMMANDS = {
-  move: march, attackMove: march, patrol: march, rally, stop, attack, ability, stance, selfDestruct,
+  move: march, attackMove: march, patrol: march, rally, reroute, stop, attack, ability, stance, selfDestruct,
   guard, repair, reclaim, reclaimArea, build, unplan, replan, produce, repeat, pause, upgrade, cancelUpgrade, gift, choice, cheat,
 };
 Object.setPrototypeOf(COMMANDS, null);          // so that a type like 'constructor' is simply unknown

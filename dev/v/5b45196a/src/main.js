@@ -70,7 +70,7 @@ async function launch(g) {
   const world = new World(canvas, sim, { graphics: graphicsOf(settings) });
   Object.assign(g, {
     sim, me: 0, world, rig: world.rig, audio, front, settings, difficulty, speed: settings.pace || 1, paused: false, held: false, ended: false,
-    ui: { selection: new Set(), hover: 0, mode: null, ghosts: [], drag: null, groups: Array.from({ length: 10 }, () => []), showRanges: false, alt: false },
+    ui: { selection: new Set(), hover: 0, mode: null, ghosts: [], drag: null, groups: Array.from({ length: 10 }, () => []), showRanges: false, alt: false, plans: false },
     issue: c => sim.issue(c),
     setSpeed(n) { g.speed = Math.min(4, Math.max(0.5, n)); },
     setPaused(b) { g.paused = !!b; },

@@ -34,7 +34,7 @@ const SETTLE = 300;     // ms a sheet is open before it takes a tap
 
 // what a mode is called, and what follows "Click" or "Tap"
 const MODE_TEXT = {
-  move: ['Move', 'where to go'], attackMove: ['Attack-move', 'the ground, or a target'], patrol: ['Patrol', 'the far end of the route'],
+  move: ['Move', 'where to go'], attackMove: ['Attack-move', 'the ground, or a target'], patrol: ['Patrol', 'a point of the route'],
   guard: ['Guard', 'what to protect or help'], repair: ['Repair', 'something damaged or unfinished'], reclaim: ['Reclaim', 'a wreck, or drag a circle'],
   rally: ['Rally point', 'where new units should gather'], breach: ['Breach shot', 'a target within range'],
 };
@@ -214,7 +214,7 @@ export class Hud {
   }
 
   tickMode() {
-    const { mode, ghosts } = this.game.ui, hit = say('Tap', 'Click'), plan = this.game.input?.plan, held = plan?.lifted, site = !mode && plan?.chosen; let name = '', text = '', end = 'Cancel';
+    const { mode, ghosts } = this.game.ui, hit = say('Tap', 'Click'), plan = this.game.input?.plan, held = plan?.lifted, way = this.game.input?.ways?.lifted, site = !mode && !way && plan?.chosen; let name = '', text = '', end = 'Cancel';
     if (mode?.kind === 'build') {
       const d = DEFS[mode.def]; name = d?.name || '';
       text = ghosts.length && !ghosts.some(g => g.ok) ? ghosts[0].reason : mode.moving ? say(d.onSeam ? 'Tap another seam, or drag it there' : 'Tap its new place, or drag it there', 'Click its new place') : d?.onSeam ? `${hit} an alloy seam` : say('Tap to place', 'Click to place, drag for a row');
@@ -222,11 +222,12 @@ export class Hud {
     }
     else if (mode) { [name, text] = MODE_TEXT[mode.order || mode.ability] || ['', '']; if (text) text = `${hit} ${text}`; }
     else if (held) { name = DEFS[held.def].name; text = ghosts.length && !ghosts[0].ok ? ghosts[0].reason : 'Let go where it should stand. Esc puts it back'; }
+    else if (way) { name = way.way.flag ? 'Rally point' : 'Waypoint'; text = say('Let go where they should go', 'Let go where they should go. Esc puts it back'); }
     else if (site) { const sites = plan.sites(), i = sites.findIndex(s => same(s, site)); name = DEFS[site.def].name; text = i < 0 ? '' : turnOf(sites, i); }
     else if (this.build.armed) { name = 'Build'; text = this.build.items.length && this.build.items.every(i => i.why) ? this.build.items[0].why : this.build.kind === 'builder' ? `Press a letter to pick, ${keyOf('build')} for the next tab` : 'Press a letter to queue one, with Shift for five'; }
-    if (!this.touch && mode && !mode.moving && text) text += mode.kind === 'build' || mode.order !== 'rally' ? '. Shift keeps going' : '';
+    if (!this.touch && mode && !mode.moving && text) text += mode.order === 'patrol' ? '. Hold Shift for a round of several' : mode.kind === 'build' || mode.order !== 'rally' ? '. Shift keeps going' : '';
     setHidden(this.siteActs, !site); setClass(this.modeBar, 'site', !!site);
-    setClass(this.root, 'aiming', !!mode || !!site); setHidden(this.modeBar, !name); if (name) { setText(this.modeName, name); setText(this.modeText, text); setText(this.modeEnd, end); }
+    setClass(this.root, 'aiming', !!mode || !!site || (this.touch && !!way)); setHidden(this.modeBar, !name); if (name) { setText(this.modeName, name); setText(this.modeText, text); setText(this.modeEnd, end); }
     const lost = this.settings.hints !== false && !this.everSelected && this.time > 5 && !this.game.rig?.playing && this.game.sim.unitsOf(this.game.me).some(isMarshal);
     if (lost && this.hint.hidden) this.game.audio?.ui?.('hint');
     setHidden(this.hint, !lost); if (lost) setText(this.hint, say('Tap the Marshal to select it', `Press ${keyOf('marshal')} to select the Marshal, or click it`));

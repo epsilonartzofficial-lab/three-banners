@@ -11,7 +11,7 @@
 import { buildList } from '../data/units.js';
 import { clamp } from './util.js';
 
-export const CHEATS = ['alloy', 'power', 'safe', 'build', 'map', 'tech', 'breach'];
+export const CHEATS = ['alloy', 'power', 'safe', 'build', 'reach', 'map', 'tech', 'breach'];
 /** In a player's `unlocked` set: every machine of his people, see buildList in data/units.js. */
 export const ALL = 'all';
 const RUSH = 0.5;                  // seconds a site, a unit or an upgrade takes with instant building
@@ -68,6 +68,8 @@ function repairAll(sim, p) {
   return true;
 }
 
+/** How far a builder's arm reaches: with building anywhere to the end of the basin. */
+export const armOf = (sim, u) => (sim.players[u.owner].cheats.reach ? Infinity : u.def.build?.range || 0);
 /** Is this job done in a moment? Repair is not building and keeps its pace. */
 export const rushed = (sim, job) => !!sim.players[job.owner].cheats.build && job.kind !== 'repair' && (job.kind !== 'produce' || sim.unitsOf(job.owner).length < CROWD);
 /** The share of a rushed job done in dt seconds, whatever is in store. */

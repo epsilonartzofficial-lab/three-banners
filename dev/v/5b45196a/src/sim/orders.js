@@ -5,6 +5,7 @@ import { DT, edgeDist, isAir, hasTag, clamp, halfSize, wrap, velocity } from './
 import { setGoal, clearGoal } from './movement.js';
 import { mainWeapon, inReach, clearShot, pickTarget, mayEngage, onAlert, blink } from './combat.js';
 import { launch, muzzle } from './projectiles.js';
+import { armOf } from './cheats.js';
 import {
   runStructure, decaySite, inBuildRange, workSite, workRepair, workReclaim, workProduction, workUpgrade, placeSite, wrecksUnder, reportReclaim, canPlace,
 } from './build.js';
@@ -115,6 +116,7 @@ function doPatrol(sim, u, o) {
   if (fightOnTheWay(sim, u)) return false;
   if (doMove(sim, u, o)) {
     if (u.orders.length < 2) return true;
+    o.walked = true;                             // a point added now comes next, see patrol() in commands.js
     u.orders.push(u.orders.shift());
     clearGoal(u);
   }
@@ -323,7 +325,7 @@ function assist(sim, u, t, work) {
 
 /** Walks into build range of a unit or wreck, turns to it and does the work. Always counts as busy. */
 function approachAnd(sim, u, t, work) {
-  const near = t.def ? inBuildRange(u, t) : Math.hypot(t.x - u.x, t.z - u.z) <= u.def.build.range;
+  const near = t.def ? inBuildRange(sim, u, t) : Math.hypot(t.x - u.x, t.z - u.z) <= armOf(sim, u);
   if (!near) { u.state = 'move'; setGoal(sim, u, t.x, t.z); return true; }
   clearGoal(u);
   u.mv.face = Math.atan2(t.x - u.x, t.z - u.z);
@@ -369,7 +371,7 @@ function doBuild(sim, u, o) {
   if (site) return reach(sim, u, site, () => workSite(sim, u, site));
 
   const ghost = { x: o.x, z: o.z, def };
-  if (edgeDist(u.x, u.z, ghost) > u.def.build.range) {
+  if (!inBuildRange(sim, u, ghost)) {
     u.state = 'move';
     setGoal(sim, u, o.x, o.z);
     return stranded(sim, u);

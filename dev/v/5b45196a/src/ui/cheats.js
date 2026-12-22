@@ -11,6 +11,7 @@ export const LIST = [
   { id: 'power', name: 'Infinite power', note: 'The store is always full and work never slows down.' },
   { id: 'safe', name: 'No destruction', note: 'Nothing of yours takes damage. You can still take it apart yourself.' },
   { id: 'build', name: 'Instant building', note: 'Buildings, units and upgrades are done in a moment.' },
+  { id: 'reach', name: 'Build anywhere', note: 'Builders stay where they are and build, repair and reclaim at any distance.' },
   { id: 'map', name: 'Whole map', note: 'No fog. You see everything and everyone.' },
   { id: 'tech', name: 'Everything unlocked', note: 'Every builder and factory can make tier 2 and the Daybreaker.' },
   { id: 'breach', name: 'Ready breach shot', note: 'No wait between two shots. Each one still takes power.' },

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { DEFS, ADJACENCY, ABILITIES } from '../data/units.js';
 import { HN, HCELL, WATER } from '../sim/map.js';
 import { SUN_DIR } from './sky.js';
-import { same } from '../ui/plan.js';
+import { same, planOf } from '../ui/plan.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -296,6 +296,7 @@ export const ORDER_COLOR = {
 };
 const RANGE = { direct: lin('#ff6f4a'), high: lin('#ffc24d'), air: lin('#6db8ff'), radar: lin('#46d6c0'), shield: lin('#bfe6ff'),
   work: lin('#a8dcca') };
+const plot = o => Math.round(o.x) * 4099 + Math.round(o.z);
 const SELECT = lin('#ffe9b0'), GOOD = lin('#5cf0a0'), BAD = lin('#ff4a32'), FOE = lin('#ff5a3c'), NEUTRAL = lin('#e8dcae'),
   GOAL = lin('#f2a31b'), BOND = lin('#eafff2'), SHADE = [0, 0, 0];
 const SLANT_X = SUN_DIR.x / SUN_DIR.y, SLANT_Z = SUN_DIR.z / SUN_DIR.y;      // how far a shadow falls for every step up
@@ -324,7 +325,7 @@ export class Overlays {
     this.marks = new Layer(scene, patch, mat(MARK_VERT, MARK_FRAG), 900, mark, 8, 'marks');
     this.top = new Layer(scene, patch, mat(MARK_VERT, MARK_FRAG, { depthTest: false }), 420, mark, 50, 'marks-top');
     this.rings = new Layer(scene, stripGeometry(180), mat(RING_VERT, RING_FRAG), 48, { iRing: 4, iCol: 4 }, 9, 'ranges');
-    this.lines = new Layer(scene, stripGeometry(14), mat(LINE_VERT, LINE_FRAG), 1100, { iSeg: 4, iCol: 4, iPar: 4 }, 10, 'orders');
+    this.lines = new Layer(scene, stripGeometry(14), mat(LINE_VERT, LINE_FRAG), 3000, { iSeg: 4, iCol: 4, iPar: 4 }, 10, 'orders');
     this.bars = new Layer(scene, quad, mat(BAR_VERT, BAR_FRAG, { depthTest: false }), 700, { iPos: 4, iVal: 4, iX: 2 }, 55, 'bars');
     this.flags = new Layer(scene, flagGeometry(), new THREE.ShaderMaterial({
       uniforms: this.u, side: THREE.DoubleSide,
@@ -346,7 +347,7 @@ export class Overlays {
     }), 48, { iPos: 4, iCol: 3 }, 0, 'flags');
     this.pings = Array.from({ length: 24 }, () => ({ t: 1, life: 0.7, x: 0, z: 0, r: 3, c: SELECT }));
     this.goals = [];
-    this.legs = new Set(); this.pt = { x: 0, z: 0, y: 0 }; this.nChain = 0;
+    this.legs = new Set(); this.laid = new Set(); this.pt = { x: 0, z: 0, y: 0 }; this.nChain = 0;
   }
 
   // ---------------------------------------------------------------- primitives
@@ -417,9 +418,10 @@ export class Overlays {
       if (picked && rangesOn) this._ranges(r.x, r.z, d, d.weapons?.length && (d.tags?.includes('defence') || d.tags?.includes('indirect'))
         ? 0.85 : 0.5, true);
     }
-    if (sel?.size) this._chains(sel, near);
+    const routes = ui.way?.all ? sim.unitsOf(me).filter(u => u.orders.length || u.rally).map(u => u.id) : sel ? [...sel] : [];
+    if (routes.length) this._chains(routes, near, ui.way);
     this._goals(near);
-    this._ghosts(ui);
+    this._plans(ui, near); this._ghosts(ui);
     if (ui.mode?.kind === 'ability' && sel) {
       const a = ABILITIES[ui.mode.ability];
       if (a) for (const id of sel) {
@@ -467,12 +469,13 @@ export class Overlays {
     }
     if (d.shield?.radius) this.range(x, z, d.shield.radius, RANGE.shield, alpha);
     if (d.radar && (d.domain === 'structure' || !d.weapons?.length)) this.range(x, z, d.radar, RANGE.radar, alpha * 0.8);
-    if (own && d.build?.range) this.range(x, z, d.build.range, RANGE.work, alpha * 0.7, 1);
+    if (own && d.build?.range && !this.ctx.sim.players[this.ctx.me].cheats.reach) this.range(x, z, d.build.range, RANGE.work, alpha * 0.7, 1);
   }
 
   /** Where an order points, into this.pt. */
-  _goal(o) {
+  _goal(o, held) {
     const p = this.pt;
+    if (o.way) { const at = o.way === held?.way ? held : { x: o.gx, z: o.gz }; p.x = at.x; p.z = at.z; return true; }        // one point for everybody who was sent there together
     if (o.target) {
       const r = this.ctx.units.recs.get(o.target);
       if (r && r.vis > 0 && !r.unit.dead) { p.x = r.x; p.z = r.z; return true; }
@@ -482,39 +485,51 @@ export class Overlays {
     return false;
   }
 
-  _chains(sel, near) {
-    const { units } = this.ctx, crowd = sel.size, first = clamp(1.15 - crowd / 60, 0.3, 0.9), node = Math.max(1.5, this.zoomPx * 7);
-    this.legs.clear(); let count = 0;
+  _chains(sel, near, { lit = 0, held = null } = {}) {
+    const { units } = this.ctx, crowd = sel.length, spot = (x, z) => Math.round(x) * 4099 + Math.round(z), first = clamp(1.15 - crowd / 60, 0.3, 0.9), node = Math.max(1.5, this.zoomPx * 7);
+    this.legs.clear(); let count = 0; const own = [];
     for (const id of sel) {
       const r = units.recs.get(id); if (!r || r.owner !== this.ctx.me || r.unit.dead) continue;
       const u = r.unit; let x = r.x, z = r.z, px = 0, pz = 0, patrols = 0;
       if (u.orders) for (let i = 0; i < u.orders.length && count < MAX_CHAIN; i++) {
-        const o = u.orders[i]; if (!o || !this._goal(o)) continue;
+        const o = u.orders[i]; if (!o || !this._goal(o, held)) continue;
         const gx = this.pt.x, gz = this.pt.z, c = ORDER_COLOR[o.type] || SELECT;
-        // legs shared by a whole group are drawn once
-        const leg = i ? (Math.round(x) * 4099 + Math.round(z)) * 4194304 + Math.round(gx) * 4099 + Math.round(gz) : -id;
-        if (!this.legs.has(leg)) { this.legs.add(leg); count++; this.line(x, z, gx, gz, c, i ? 0.85 : first, 1.8); }
-        const end = (Math.round(gx) * 4099 + Math.round(gz)) * 16 + 7.5;
+        // Legs shared by a whole group are drawn once, and there and back is one line as well. The way of each unit to its first
+        // point comes last: should there ever be too many lines, only some of a crowd that goes the same way are missing
+        if (!i) own.push([x, z, gx, gz, c]);
+        else {
+          const a = spot(x, z), b = spot(gx, gz), turn = a > b && o.type === 'patrol' && u.orders[i - 1].type === 'patrol' && u.orders.filter(q => q.type === 'patrol').length === 2;
+          const leg = turn ? b * 4194304 + a : a * 4194304 + b;
+          if (!this.legs.has(leg)) { this.legs.add(leg); count++; this.line(x, z, gx, gz, c, 0.85, 1.8); }
+        }
+        const end = spot(gx, gz) * 16 + 7.5, mine = o.way && o.way === lit;
         if (!this.legs.has(end)) {
           this.legs.add(end);
           if (o.type === 'attack' && o.target) {
             const t = units.recs.get(o.target), s = Math.max(node, (t?.def.radius || 2) * 1.6);
             this.mark(this.top, MARK.reticle, gx, gz, s, s, 0, c, 0.95);
-          } else this.mark(this.top, MARK.node, gx, gz, node, node, 0, c, 0.95, i * 0.13);
+          } else this.mark(this.top, MARK.node, gx, gz, mine ? node * 1.5 : node, mine ? node * 1.5 : node, 0, mine ? SELECT : c, 0.95, i * 0.13);
+          if (mine) this.mark(this.top, MARK.hover, gx, gz, node * 1.9, node * 1.9, 0, SELECT, 1);
           if (o.type === 'build') this._queued(o, near);
         }
         if (o.type === 'patrol') { if (!patrols++) { px = gx; pz = gz; } }
         x = gx; z = gz;
       }
-      if (patrols > 1) this.line(x, z, px, pz, ORDER_COLOR.patrol, 0.4, 1.4);
+      // a round looks the same all the way, so the leg that closes it does too
+      const home = spot(x, z) * 4194304 + spot(px, pz);
+      if (patrols > 2 && !this.legs.has(home)) { this.legs.add(home); this.line(x, z, px, pz, ORDER_COLOR.patrol, 0.85, 1.8); }
       if (u.rally && Number.isFinite(u.rally.x)) {
-        this.line(r.x, r.z, u.rally.x, u.rally.z, ORDER_COLOR.rally, 0.7, 1.5);
-        this.flag(u.rally.x, u.rally.z, this.ctx.teamColor(u.owner), Math.max(1, this.zoomPx * 7));
+        const at = u.rally.way && u.rally.way === held?.way ? held : u.rally, big = Math.max(1, this.zoomPx * 7);
+        this.line(r.x, r.z, at.x, at.z, ORDER_COLOR.rally, 0.7, 1.5);
+        if (u.rally.way && u.rally.way === lit) this.mark(this.top, MARK.hover, at.x, at.z, big * 1.9, big * 1.9, 0, SELECT, 1);
+        const flag = spot(at.x, at.z) * 16 + 9.5; if (!this.legs.has(flag)) { this.legs.add(flag); this.flag(at.x, at.z, this.ctx.teamColor(u.owner), big); }
       }
     }
+    for (const [x, z, gx, gz, c] of own) this.line(x, z, gx, gz, c, first, 1.8);
   }
   // A building that is ordered but not started stands on its plot as a pale ghost.
   _queued(o) {
+    this.laid.add(plot(o));
     const d = defOf(o.def), at = this.ctx.game?.ui?.site, lit = same(at?.lit, o), half = d ? (d.footprint || Math.ceil(d.radius)) * 2 : 0;
     if (same(at?.lifted, o)) { this.mark(this.marks, MARK.pad, o.x, o.z, half, half, 0, ORDER_COLOR.build, 0.3); return; }        // it is in the player's hand
     if (lit) { const s = Math.max(half + 0.6, this.zoomPx * 11); this.mark(this.top, MARK.lit, o.x, o.z, s, s, 0, SELECT, 1); }
@@ -526,6 +541,19 @@ export class Overlays {
       && Math.abs(r.x - o.x) < 2 && Math.abs(r.z - o.z) < 2) return;
     const s = (d.footprint || 2) * 2; this.mark(this.marks, MARK.pad, o.x, o.z, s, s, 0, ORDER_COLOR.build, 0.45);
     this.ctx.units.holo(d.id, o.x, this.ctx.sim.map.heightAt(o.x, o.z), o.z, o.rot || 0, 1, 0.68, 0.22, 0.42);
+  }
+
+  // The plans of all our other builders, while the player wants to see them: what is not on the ground yet, without the routes.
+  _plans(ui, near) {
+    if (ui.plans) {
+      const { sim, me } = this.ctx, node = Math.max(1.5, this.zoomPx * 7);
+      for (const s of planOf(sim, sim.unitsOf(me))) {
+        if (this.laid.has(plot(s)) || s.frame) continue;                                  // begun: the frame itself stands there
+        this.mark(this.top, MARK.node, s.x, s.z, node, node, 0, ORDER_COLOR.build, 0.95);
+        if (!ui.ghosts?.some(g => same(g, s))) this._queued(s, near);                     // under the hand it is the building in hand that shows
+      }
+    }
+    this.laid.clear();
   }
 
   // Where the active objectives are: a ring on the ground when near, corner brackets of a steady size in the far view. signs.js writes the title under it.
@@ -549,6 +577,9 @@ export class Overlays {
       const ok = g.ok !== false, c = ok ? GOOD : BAD, s = d.footprint ? d.footprint * 2 : d.radius * 1.2, y = sim.map.heightAt(g.x, g.z);
       this.mark(this.marks, ok ? MARK.pad : MARK.blocked, g.x, g.z, s, s, 0, c, 0.9);
       units.holo(d.id, g.x, y + 0.05, g.z, g.rot || 0, c[0], c[1], c[2], ok ? 0.86 : 0.8);
+      if (g.way && ui.plans) {                                                            // the planned building it would stand on
+        const w = defOf(g.way.def), e = Math.max((w?.footprint || 2) * 2 + 0.6, this.zoomPx * 11); this.mark(this.top, MARK.lit, g.way.x, g.way.z, e, e, 0, BAD, 1);
+      }
       if (rings++ < 4) this._ranges(g.x, g.z, d, 0.8, false);
       if (!ok || !d.footprint) continue;
       for (const r of units.recs.values()) { // neighbours that already stand

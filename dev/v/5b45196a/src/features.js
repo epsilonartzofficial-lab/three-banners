@@ -10,8 +10,11 @@ export const FEATURES = [
   { id: 'buildPlan', stage: 'live', name: 'Build plan', note: 'A new site waits its turn while the builder is still on the way to the last one. Off: it replaces that one until the work has begun.' },
   { id: 'films', stage: 'live', name: 'Films', note: 'The camera flies over the basin at the start and watches the landing. Off: the view stays in your hands.' },
   { id: 'planEdit', stage: 'trial', name: 'Edit the plan', note: 'A builder shows what it still has to build as a row of pictures. Any one of them can be taken out, or moved to another place, and the rest goes on. Off: only Stop changes a plan, and it clears all of it.' },
+  { id: 'waypoints', stage: 'trial', name: 'Move waypoints', note: 'Any point on a route, and the rally flag of a factory, can be dragged to another place. Everybody still on the way goes there, who has arrived stays. With nothing selected, Shift shows every route.' },
   { id: 'answers', stage: 'trial', name: 'Unit answers', note: 'Every kind of unit and building answers with a sound of its own when you choose it or give it an order.' },
   { id: 'cheats', stage: 'trial', name: 'Cheats', note: 'A menu of cheats, with the key left of 1 or from the pause menu, and a section in the settings. Off: a running battle loses them at once.' },
+  { id: 'mouseTurn', stage: 'trial', name: 'Turn with the mouse', note: 'Hold Alt and drag with the wheel pressed: the view turns all the way round. Without Alt the same drag moves it. Off: only the keys , and . turn it.' },
+  { id: 'allPlans', stage: 'trial', name: 'See every plan', note: 'With a building in hand, or with Shift held, the ground shows what all your builders still have to build. Off: only the plan of whoever is selected.' },
 ];
 const meta = name => globalThis.document?.querySelector?.(`meta[name=${name}]`)?.content || '';
 export const channel = () => (meta('channel') === 'production' ? 'production' : 'development');

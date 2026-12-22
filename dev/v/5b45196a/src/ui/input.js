@@ -11,10 +11,12 @@ import { on } from '../features.js';
 import { h, clamp, setText, setClass, setHidden, setAttr } from './hud-dom.js';
 import { CURSOR } from './hud-cursors.js';
 import { PlanEdit } from './plan-edit.js';
+import { WayEdit } from './ways.js';
+import { siteInWay } from './plan.js';
 import { same } from './plan.js';
 import {
   ownSelected, capabilities, modeFits, contextVerb, targetOf, issueContext, issueMode, issueReclaimArea,
-  gains, bonusText, buildersFor, orderedSites, padSize, isIdleEngineer, isFactory, isMarshal, isMobile, ids
+  gains, bonusText, buildersFor, padSize, isIdleEngineer, isFactory, isMarshal, isMobile, ids
 } from './hud-commands.js';
 
 const DRAG = 6, TOUCH_DRAG = 11;     // pixels of travel before a press becomes a drag
@@ -25,6 +27,8 @@ const TURN = 1.7;                    // radians per second for , and .
 const HOVER_EVERY = 0.05;            // seconds between hover picks
 const SPEEDS = [0.5, 1, 2, 3, 4];
 const ROW_LIMIT = 24;                // structures in one drag
+const NORTH = 0.16;                  // radians: a view let go this close to north goes the rest of the way
+const RINGS_AFTER = 250;             // ms Alt is down before it shows the ranges, because it may be on its way to a turn of the view
 const TWIST = 0.21;                  // radians two fingers turn before the view turns with them, so a pinch never does it by accident
 
 const now = () => performance.now();
@@ -39,12 +43,13 @@ export class Input {
     this.pinch = null;
     this.held = new Set();         // camera keys that are down
     this.shift = false; this.chain = false;
+    this.alt = false; this.altAt = 0; this.altSpent = false;        // Alt is down, since when, and whether it has turned the view: then it no longer means the ranges
     this.modeUsed = false;         // true once a mode has been used with Shift, so letting go of Shift ends it
     this.lastClick = { t: 0, id: 0 };
     this.lastGroup = { t: 0, n: -1 }; this.lastMarshal = 0; this.lastDestruct = 0;
     this.idleTurn = 0; this.factoryTurn = 0;
     this.hoverWait = 0; this.ghostWait = 0; this.ghostKey = '';
-    this.plan = new PlanEdit(this);
+    this.plan = new PlanEdit(this); this.ways = new WayEdit(this);
     this.makeOverlay();
     this.listen();
   }
@@ -59,9 +64,10 @@ export class Input {
   get live() { return this.on && !this.frontOpen(); }
   frontOpen() { return document.documentElement.classList.contains('front-open'); }   // set by Front while a screen of its own is up
   letGo() {
+    this.endTurn(); this.alt = false;
     this.held.clear(); this.press = null; this.touches.clear(); this.pinch = null; this.shift = false;
     clearTimeout(this.holdTimer);
-    this.game.ui.drag = null; this.game.ui.alt = false;
+    this.game.ui.drag = null; this.game.ui.alt = false; this.game.ui.plans = false;
   }
 
   listen() {
@@ -129,7 +135,7 @@ export class Input {
     this.canvas.focus?.({ preventScroll: true });
     this.capture(e);
     const { ui } = this.game, press = this.press = { id: e.pointerId, button: e.button, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: false, kind: 'none' };
-    if (e.button === 1) press.kind = 'pan';
+    if (e.button === 1) { press.kind = 'pan'; this.turns(e); }
     else if (e.button === 2) { press.kind = 'spent'; if (ui.mode) this.setMode(null); else if (!this.plan.strike(e.clientX, e.clientY)) this.contextAt(e.clientX, e.clientY); }
     else if (e.button === 0) this.startLeft(press);
   }
@@ -138,7 +144,9 @@ export class Input {
   startLeft(press) {
     const { ui, world } = this.game, mode = ui.mode;
     press.ground = world.groundAt(press.x0, press.y0);
-    if (!mode) {
+    const way = mode ? null : this.ways.at(press.x0, press.y0);
+    if (way) this.ways.grab(press, way);
+    else if (!mode) {
       press.site = this.shift ? null : this.plan.at(press.x0, press.y0); press.kind = press.site ? 'site' : 'select';
       if (press.site) press.hold = this.plan.hold(press.site, press.ground);
     }
@@ -151,10 +159,11 @@ export class Input {
     if (e.pointerType === 'touch') return this.touchMove(e);
     this.shift = e.shiftKey;
     const p = this.press; if (!p || p.id !== e.pointerId) return;
-    if (p.kind === 'site' && e.buttons & 2) { this.press = null; return; }      // the right button puts it back
+    if ((p.kind === 'site' || p.kind === 'way') && e.buttons & 2) { this.press = null; return; }      // the right button puts it back
+    if (p.turning && !this.live) return this.pointerCancel(e);                  // a menu came up in the middle: the turn is over, and does not go on as a pan
     const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
     if (!p.moved && Math.hypot(p.x - p.x0, p.y - p.y0) > DRAG) p.moved = true;
-    if (p.kind === 'pan') this.game.rig.panPixels(dx, dy);
+    if (p.kind === 'pan') { if (this.turns(e)) this.turnBy(dx); else this.game.rig.panPixels(dx, dy); }
     else if (p.kind === 'select' && p.moved) this.game.ui.drag = { x0: p.x0, y0: p.y0, x1: p.x, y1: p.y };
   }
 
@@ -168,17 +177,31 @@ export class Input {
 
   finishPress(p) {
     const { ui } = this.game;
+    this.endTurn();
     if (p.kind === 'row') this.placeGhosts(p);          // needs the drag it came from
     this.press = null;
     if (p.kind === 'select') { if (ui.drag) this.finishBox(); else if (!this.game.hud?.tapAway?.()) this.click(p.x, p.y); ui.drag = null; }
     else if (p.kind === 'area') this.finishArea(p);
     else if (p.kind === 'site') this.plan.release(p);
+    else if (p.kind === 'way') { if (!p.moved && this.pick(p.x, p.y)) this.click(p.x, p.y); else this.ways.release(p); }        // a click still means whoever stands there
   }
 
   pointerCancel(e) {
     if (e.pointerType === 'touch') return this.touchUp(e, true);
-    if (this.press?.id === e.pointerId) { this.press = null; this.game.ui.drag = null; }
+    if (this.press?.id === e.pointerId) { this.endTurn(); this.press = null; this.game.ui.drag = null; }
   }
+
+  // ---------------------------------------------------------------- turning the view with the mouse
+  /** Is this drag of the wheel a turn of the view? It is while Alt is down, and may change its mind in the middle. */
+  turns(e) {
+    const p = this.press, yes = e.altKey && this.live && on('mouseTurn');
+    if (yes) { p.turning = true; this.altSpent = true; this.game.ui.alt = false; } else if (p.turning) this.endTurn();
+    return yes;
+  }
+  /** The near ground goes along with the hand. From one side of the screen to the other is once around. */
+  turnBy(dx) { const { rig } = this.game; rig.rotate(-dx / rig.width * Math.PI * 2); }
+  endTurn() { if (this.press?.turning) { this.press.turning = false; this.toNorth(); } }
+  toNorth() { const { rig } = this.game, yaw = Math.atan2(Math.sin(rig.goal?.yaw || 0), Math.cos(rig.goal?.yaw || 0)); if (yaw && Math.abs(yaw) < NORTH) rig.rotate(-yaw); }
 
   capture(e) { try { this.canvas.setPointerCapture(e.pointerId); } catch { /* the pointer is already gone */ } }
 
@@ -233,6 +256,8 @@ export class Input {
   runMode(sx, sy) {
     const { game } = this, mode = game.ui.mode, g = game.world.groundAt(sx, sy);
     if (!mode || !g) return;
+    const first = this.ways.closes(sx, sy); if (first?.alone) return;          // the second half of a double click
+    if (first) { this.sound('order'); if (this.pointer.touch) this.buzz(); this.setMode(null); game.hud?.notify('The round is closed'); return; }
     this.report(issueMode(game, mode, g.x, g.z, this.pick(sx, sy), this.queueing), mode.order === 'attackMove' || mode.kind === 'ability' ? 'attack' : 'order');
   }
 
@@ -257,8 +282,8 @@ export class Input {
   setMode(mode) {
     const { ui } = this.game;
     if (mode && !modeFits(capabilities(ownSelected(this.game)), mode)) mode = null;
-    ui.mode = mode || null; this.modeUsed = false; this.ghostKey = ''; if (!mode?.moving) this.plan.chosen = null;
-    if (mode && this.press?.kind === 'site') this.press.kind = 'spent';
+    ui.mode = mode || null; this.ways.since = this.game.sim?.ways || 0; this.modeUsed = false; this.ghostKey = ''; if (!mode?.moving) this.plan.chosen = null;
+    if (mode && (this.press?.kind === 'site' || this.press?.kind === 'way')) this.press.kind = 'spent';
     if (!mode || mode.kind !== 'build') { if (ui.ghosts.length) ui.ghosts = []; if (this.press?.kind === 'row') this.press.kind = 'spent'; }
     if (this.press?.kind === 'area') this.press.kind = 'spent';
   }
@@ -308,12 +333,12 @@ export class Input {
     const key = `${mode.def}|${Math.round(g.x)}|${Math.round(g.z)}|${Math.round(from.x)}|${Math.round(from.z)}`;
     if (key === this.ghostKey && this.ghostWait > 0) return;
     this.ghostKey = key; this.ghostWait = 0.2;
-    const taken = orderedSites(game), half = padSize(def) / 2, ghosts = [];
+    const ghosts = [];
     for (const s of this.rowPoints(def, from, g)) {
       const r = sim.canPlace(game.me, mode.def, s.x, s.z) || { ok: false, reason: 'Ground is blocked', x: s.x, z: s.z };
       if (ghosts.some(o => o.x === r.x && o.z === r.z)) continue;
-      const clash = r.ok && taken.some(t => Math.abs(t.x - r.x) < t.half + half - 0.1 && Math.abs(t.z - r.z) < t.half + half - 0.1);
-      ghosts.push({ def: mode.def, x: r.x, z: r.z, rot: mode.rot || 0, ok: r.ok && !clash, reason: clash ? 'Already in the plan' : r.reason || '' });
+      const way = r.ok ? siteInWay(sim, game.me, mode.def, r.x, r.z, { crew: ui.selection }) : null;        // whoever's plan it is in
+      ghosts.push({ def: mode.def, x: r.x, z: r.z, rot: mode.rot || 0, ok: r.ok && !way, reason: way ? 'Already in the plan' : r.reason || '', way });
     }
     ui.ghosts = ghosts;
   }
@@ -384,7 +409,8 @@ export class Input {
     this.holdTimer = setTimeout(() => {
       if (this.press !== p || p.moved || !this.live) return;
       if (p.kind === 'row') { p.aiming = true; this.buzz(); return; }        // now the site follows the finger; until then a drag moves the view
-      p.kind = 'select'; p.held = now(); this.game.ui.drag = { x0: p.x0, y0: p.y0, x1: p.x, y1: p.y };
+      const way = this.ways.at(p.x0, p.y0); p.held = now(); if (way) { this.ways.grab(p, way); this.buzz(); this.sound('click'); return; }      // the same for a waypoint
+      p.kind = 'select'; this.game.ui.drag = { x0: p.x0, y0: p.y0, x1: p.x, y1: p.y };
       this.buzz(); this.sound('box');
     }, this.game.settings?.hold || 360);
   }
@@ -425,7 +451,7 @@ export class Input {
     if (cancelled || !this.live) { this.press = null; this.game.ui.drag = null; return; }
     if (p.kind === 'finger') { this.press = null; this.tap(p.x, p.y); }
     // held long enough for a box, but never drew one: a slow tap. A thumb that rested longer than that meant nothing
-    else if (p.kind === 'select' && !p.moved) { this.press = null; this.game.ui.drag = null; if (now() - p.held < REST) this.tap(p.x, p.y); }
+    else if ((p.kind === 'select' || p.kind === 'way') && !p.moved) { this.press = null; this.game.ui.drag = null; if (now() - p.held < REST) this.tap(p.x, p.y); }
     else if (p.kind === 'row') { p.moved = false; this.finishPress(p); if (this.game.ui.ghosts.length) this.game.ui.ghosts = []; }
     else this.finishPress(p);
   }
@@ -442,7 +468,7 @@ export class Input {
     this.pinch = is;
   }
   /** Nearly north when the fingers leave means north. */
-  squareUp() { const { rig } = this.game, yaw = Math.atan2(Math.sin(rig.goal?.yaw || 0), Math.cos(rig.goal?.yaw || 0)); if (this.pinch.turning && yaw && Math.abs(yaw) < 0.16) rig.rotate(-yaw); }
+  squareUp() { if (this.pinch.turning) this.toNorth(); }
   /** One finger, no travel: run the mode, select what is yours, or give the sensible order. */
   tap(sx, sy) {
     const { game } = this;
@@ -482,7 +508,7 @@ export class Input {
 
     const key = e.key, code = e.code, digit = /^(Digit|Numpad)([0-9])$/.exec(code), letter = this.letter(e);
     const take = () => { e.preventDefault(); return true; };
-    if (key === 'Alt') { ui.alt = true; take(); return; }
+    if (key === 'Alt') { if (!this.alt) { this.alt = true; this.altAt = now(); this.altSpent = this.press?.kind === 'pan' && on('mouseTurn'); } take(); return; }
     if (key.startsWith('Arrow')) { this.held.add(key); take(); return; }
     if (key === 'Escape') { take(); if (!e.repeat && !this.escape()) game.openMenu(); return; }
     if (key === 'F10') { take(); if (!e.repeat) game.openMenu(); return; }
@@ -532,7 +558,7 @@ export class Input {
 
   keyUp(e) {
     if (e.key === 'Shift') { this.shift = false; if (this.modeUsed && !this.chain) this.setMode(null); }
-    if (e.key === 'Alt') { this.game.ui.alt = false; e.preventDefault(); }
+    if (e.key === 'Alt') { this.alt = false; this.game.ui.alt = false; this.endTurn(); e.preventDefault(); }
     if (e.key?.startsWith('Arrow')) this.held.delete(e.key);
     if (e.key === ',' || e.code === 'Comma') this.held.delete('turnLeft');
     if (e.key === '.' || e.code === 'Period') this.held.delete('turnRight');
@@ -541,7 +567,7 @@ export class Input {
   /** Esc peels one layer at a time. True when there was something to close. */
   escape() {
     const { ui, hud } = this.game;
-    if (this.press) { this.press = null; ui.drag = null; if (ui.mode) this.setMode(null); return true; }
+    if (this.press) { this.endTurn(); this.press = null; ui.drag = null; if (ui.mode) this.setMode(null); return true; }
     if (hud?.shutMap()) return true;
     if (ui.mode) { this.setMode(null); return true; }
     if (this.plan.chosen) { this.plan.choose(null); return true; }
@@ -614,7 +640,7 @@ export class Input {
   northUp() { const { rig } = this.game, yaw = rig.goal.yaw; rig.rotate(Math.atan2(Math.sin(-yaw), Math.cos(-yaw))); }
   resetView() {
     const { game } = this, { rig } = game, u = ownSelected(game)[0] || game.sim.unitsOf(game.me).find(isMarshal);
-    if (Number.isFinite(rig.yaw)) rig.rotate(-rig.yaw);
+    this.northUp();                                            // the short way, however many times it went round
     if (u) this.lookAt(u.x, u.z, { dist: 90, ms: 320 });
   }
   /** A film breaks in on a battle: what was pressed in its first moments was still meant for the battle. */
@@ -625,13 +651,16 @@ export class Input {
   update(dt) {
     if (!(dt >= 0)) dt = 0;
     const { game } = this, { ui, rig } = game;
-    if (!this.live || rig?.playing) { if (ui.hover) ui.hover = 0; this.drawOverlay(); return; }
+    ui.alt = this.alt && !this.altSpent && (!on('mouseTurn') || now() - this.altAt > RINGS_AFTER);
+    ui.plans = on('allPlans') && this.live && !rig?.playing && (this.shift || ui.mode?.kind === 'build' || !!this.plan.lifted);
+    if (!this.live || rig?.playing) { if (ui.hover) ui.hover = 0; this.ways.hover = null; if (this.press?.kind === 'way') this.press = null; this.ways.update(); this.drawOverlay(); return; }
     this.moveCamera(dt);
     if (ui.mode && !modeFits(capabilities(ownSelected(game)), ui.mode)) this.setMode(null);
     this.ghostWait -= dt; this.hoverWait -= dt;
     if (ui.mode?.kind === 'build') this.updateGhosts(); else if (this.press?.kind === 'site' && this.press.moved) this.plan.carry(this.press); else if (ui.ghosts.length) ui.ghosts = [];
+    if (this.press?.kind === 'way' && this.press.moved) this.ways.carry(this.press);
     if (this.hoverWait <= 0) { this.hoverWait = HOVER_EVERY; this.updateHover(); }
-    this.plan.update(); this.drawOverlay();
+    this.plan.update(); this.ways.update(); this.drawOverlay();
   }
 
   moveCamera(dt) {
@@ -649,14 +678,15 @@ export class Input {
 
   updateHover() {
     const { game } = this, { ui } = game, p = this.pointer;
-    const id = p.over && p.inside && !p.touch && !this.press ? this.pick(p.x, p.y) : 0;
-    ui.hover = id; this.plan.hover = p.over && p.inside && !p.touch && !this.press && !ui.mode ? this.plan.at(p.x, p.y, id) : null;
+    const free = p.over && p.inside && !p.touch && !this.press, id = free ? this.pick(p.x, p.y) : 0;
+    ui.hover = id; this.ways.hover = !free ? null : ui.mode ? this.ways.closes(p.x, p.y) : this.ways.at(p.x, p.y);
+    this.plan.hover = free && !ui.mode && !this.ways.hover ? this.plan.at(p.x, p.y, id) : null;
     this.setCursor(this.cursorFor(id));
   }
   cursorFor(id) {
     const { game } = this, mode = game.ui.mode, target = targetOf(game, id);
-    if (this.press?.kind === 'pan') return 'pan';
-    if (this.plan.hover || (this.press?.kind === 'site' && !this.press.moved)) return 'grab';
+    if (this.press?.kind === 'pan') return this.press.turning ? 'turn' : 'pan';
+    if (this.press?.kind === 'way' || (this.ways.hover && !mode && !id) || this.plan.hover || (this.press?.kind === 'site' && !this.press.moved)) return 'grab';
     if (mode?.kind === 'build' || this.plan.lifted) return game.ui.ghosts.some(g => g.ok) ? 'build' : 'blocked';
     if (mode?.kind === 'ability') return 'ability';
     if (mode) {

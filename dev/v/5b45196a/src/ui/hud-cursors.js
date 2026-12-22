@@ -24,4 +24,5 @@ export const CURSOR = {
   blocked: at(`<circle cx='16' cy='16' r='10' stroke='#0b1312' stroke-width='4.4'/><circle cx='16' cy='16' r='10' stroke='${GREY}' stroke-width='2'/>` + line('M9.5 9.5l13 13', GREY), 16, 16, 'not-allowed'),
   ability: at(line('M16 2v9M16 21v9M2 16h9M21 16h9M7 7l5 5M20 20l5 5M25 7l-5 5M12 20l-5 5', AMBER), 16, 16, 'crosshair'),
   pan: at(line('M16 4v24M4 16h24', BONE) + line('M12 8l4-4 4 4M12 24l4 4 4-4M8 12l-4 4 4 4M24 12l4 4-4 4', BONE), 16, 16, 'grabbing'),
+  turn: at(line('M5 19c0-5 5-9 11-9s11 4 11 9M16 15v9', BONE) + line('M3 14.5l2.5 5 5-3M29 14.5l-2.5 5-5-3', BONE), 16, 16, 'grabbing'),
 };

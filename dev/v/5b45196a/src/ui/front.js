@@ -283,7 +283,7 @@ export class Front {
   view_howto() {
     const ideas = el('section', { class: 'fr-ideas' }, IDEAS.map(here).map(([t, d]) => el('div', {}, el('h3', { text: t }), el('p', { text: d }))));
     if (isTouch()) return el('main', { class: 'fr-page fr-howto' }, this.head('How to play'),
-      HOWTO.touch.map(([group, rows]) => el('section', { class: 'fr-moves' }, el('h3', { text: group }), el('ul', {}, rows.map(here).filter(Boolean).map(([pic, name, d]) => el('li', {}, el('i', { html: FINGERS[pic] || ICON[pic] }), el('div', {}, el('b', { text: name }), el('p', { text: d }))))))), ideas);
+      HOWTO.touch.map(([group, rows]) => el('section', { class: 'fr-moves' }, el('h3', { text: group }), el('ul', {}, rows.map(here).filter(r => r && (!r[3] || on(r[3]))).map(([pic, name, d]) => el('li', {}, el('i', { html: FINGERS[pic] || ICON[pic] }), el('div', {}, el('b', { text: name }), el('p', { text: d }))))))), ideas);
     return el('main', { class: 'fr-page fr-howto' }, this.head('How to play'), ideas,
       this.plate('fr-controls', ...HOWTO.computer.map(([group, rows]) => el('section', {}, el('h3', { text: group }), el('dl', {}, rows.filter(r => !r[2] || on(r[2])).map(([k, d]) => [el('dt', {}, k.split('  ').map(x => el('kbd', { text: cap(x) }))), el('dd', { text: d })]))))));
   }
@@ -315,8 +315,9 @@ export class Front {
   view_loading() {
     const flags = THREE.map(f => el('div', { class: 'fr-mast' }, el('div', { class: 'fr-hoist', html: bannerSVG(f, { w: 84, h: 110 }) }))), text = el('p', { class: 'fr-loadtext', text: ' ' }), fill = el('i'), tip = el('p', { class: 'fr-tip' });
     const bar = el('div', { class: 'fr-bar', role: 'progressbar', 'aria-label': 'Loading', 'aria-valuemin': '0', 'aria-valuemax': '100' }, fill);
-    let n = (Math.random() * TIPS.length) | 0; tip.textContent = here(TIPS[n]);
-    this.tipTimer = setInterval(() => { n = (n + 1) % TIPS.length; tip.textContent = here(TIPS[n]); }, 6000);
+    const tips = TIPS.filter(t => !t.need || on(t.need));
+    let n = (Math.random() * tips.length) | 0; tip.textContent = here(tips[n]);
+    this.tipTimer = setInterval(() => { n = (n + 1) % tips.length; tip.textContent = here(tips[n]); }, 6000);
     this.loader = { set: (p, t) => { text.textContent = t || ' '; fill.style.transform = `scaleX(${p})`; bar.setAttribute('aria-valuenow', String(Math.round(p * 100))); flags.forEach((m, i) => m.firstChild.style.setProperty('--up', Math.min(1, Math.max(0, p * 3 - i)).toFixed(3))); } };
     return el('main', { class: 'fr-loading' }, el('div', { class: 'fr-masts', 'aria-hidden': 'true' }, flags, el('div', { class: 'fr-mast bare' })), text, bar, tip);
   }

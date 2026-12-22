@@ -62,22 +62,18 @@ export class BuildPanel {
     this.list = this.kind === 'builder' ? this.structures() : this.units();
     if (this.kind === 'builder') {
       for (const t of this.tabs) setHidden(t.node, !this.list.some(i => i.tab === t.id));
-      if (!this.list.some(i => i.tab === this.tab && !i.why)) this.tab = (this.list.find(i => !i.why) || this.list[0]).tab;
+      if (!this.list.some(i => i.tab === this.tab)) this.tab = this.list[0].tab;
       setText(this.crew, this.makers.length > 1 ? `${this.makers.length} builders, power ${this.power}` : `Build power ${this.power}`);
     }
     this.fill(); this.tick();
   }
 
-  /** Builders: everything their people can raise. What this crew cannot do yet stays visible with the reason. */
+  /** Builders: what this crew can raise and nothing else. What takes another builder shows on that builder. */
   structures() {
-    const me = this.hud.game.sim.players[this.hud.game.me], can = new Set(this.makers.flatMap(u => buildList(u.def, me.unlocked)));
-    const senior = DEFS[`${me.faction}_engineer2`], all = [...new Set([...can, ...(senior ? buildList(senior, me.unlocked) : [])])];
-    return all.map(id => ({
-      id, def: DEFS[id], tab: DEFS[id].experimental ? 'special' : DEFS[id].tier > 1 ? 't2' : 't1',
-      why: can.has(id) ? '' : `Only a ${senior.name} can build this. Tier 2 factories make them.`
-    }));
+    const can = new Set(this.makers.flatMap(u => buildList(u.def, this.unlocked)));
+    return [...can].map(id => ({ id, def: DEFS[id], tab: DEFS[id].experimental ? 'special' : DEFS[id].tier > 1 ? 't2' : 't1', why: '' }));
   }
-  /** Factories: units of this tier, then the next tier greyed out. */
+  /** Factories: units of this tier, then greyed out what this same factory makes once it is upgraded. */
   units() {
     const can = new Set(this.makers.flatMap(u => buildList(u.def, this.unlocked))), better = this.makers.map(u => DEFS[u.def.upgradeTo]).filter(Boolean);
     const all = [...new Set([...can, ...better.flatMap(d => buildList(d))])];

@@ -3,6 +3,7 @@ import { DEFS } from '../data/units.js';
 import { h, button, plate, setClass, setFill, setHidden, setText, setAttr, num, span } from './hud-dom.js';
 import { ICON } from './hud-icons.js';
 import { keyOf } from './keys.js';
+import { on } from '../features.js';
 import { say } from './device.js';
 import { breachTip } from './hud-card.js';
 
@@ -12,11 +13,11 @@ const mode = order => m => m?.kind === 'order' && m.order === order;
 export const ORDERS = [
   { id: 'move', name: 'Move', text: () => 'Go there without stopping to fight.', show: c => c.mobile, lit: mode('move'), run: i => i.order('move') },
   { id: 'attackMove', name: 'Attack-move', text: () => `Advance and fight whatever turns up. ${say('Tap', 'Click')} a unit to attack it, even a neutral one.`, show: c => c.armed, lit: mode('attackMove'), run: i => i.order('attackMove') },
-  { id: 'patrol', name: 'Patrol', text: () => `Walk back and forth between points. ${say('Turn on Chain', 'Hold Shift')} to add more points.`, show: c => c.mobile, lit: mode('patrol'), run: i => i.order('patrol') },
+  { id: 'patrol', name: 'Patrol', text: () => `Walk there and back. ${say('Turn on Chain', 'Hold Shift')} to give several points, and they go round them without end.`, show: c => c.mobile, lit: mode('patrol'), run: i => i.order('patrol') },
   { id: 'guard', name: 'Guard', text: () => 'Stay with something. Fighters defend it, engineers help it build.', show: c => c.mobile, lit: mode('guard'), run: i => i.order('guard') },
   { id: 'repair', name: 'Repair', text: () => 'Mend something damaged, or finish what was started.', show: c => c.builders, lit: mode('repair'), run: i => i.order('repair') },
   { id: 'reclaim', name: 'Reclaim', text: () => 'Take the alloy out of a wreck. Drag a circle to clear an area.', show: c => c.reclaimers, lit: mode('reclaim'), run: i => i.order('reclaim') },
-  { id: 'rally', act: 'move', name: 'Rally point', text: () => `Where new units gather. ${say('Tapping', 'Right-clicking')} the ground does the same.`, show: c => c.factories && !c.mobile, lit: mode('rally'), run: i => i.order('rally') },
+  { id: 'rally', act: 'move', name: 'Rally point', text: () => `Where new units gather. ${say('Tapping', 'Right-clicking')} the ground does the same.${on('waypoints') ? say(' Hold the flag, then drag it, to move it.', ' Drag the flag to move it.') : ''}`, show: c => c.factories && !c.mobile, lit: mode('rally'), run: i => i.order('rally') },
   { id: 'breach', name: 'Breach shot', show: c => c.breach, lit: m => m?.kind === 'ability', run: i => i.armBreach() },
   { id: 'upgrade', name: 'Upgrade', show: c => (c.upgradable || c.upgrading) && !c.factories, lit: (m, c) => c.upgrading && !c.upgradable, run: i => i.toggleUpgrade() },
   { id: 'stop', name: 'Stop', text: () => 'Drop every order.', show: c => c.mobile || c.armed, lit: () => false, run: i => i.stopSelected() },

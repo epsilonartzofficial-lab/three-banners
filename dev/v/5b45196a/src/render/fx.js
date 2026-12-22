@@ -1198,7 +1198,7 @@ export class Fx {
           this._sphere(r.x, r.y, r.z, R, t, clamp(u.shield / u.maxShield, 0.12, 1), D.level, D.seed, 0, D.hits);
         }
       }
-      if (u.work && Number.isFinite(u.work.x) && u.built >= 1 && !u.paused && this.ctx.inView(r.x, r.y, r.z, 24)) this._work(r, u, dt, sim);
+      if (u.work && Number.isFinite(u.work.x) && u.built >= 1 && !u.paused && (this.ctx.inView(r.x, r.y, r.z, 24) || this.ctx.inView(u.work.x, u.work.y || 0, u.work.z, 24))) this._work(r, u, dt, sim);
     }
   }
   _sphere(x, y, z, r, c, strength, level, seed, kind, hits) {
@@ -1208,7 +1208,7 @@ export class Fx {
     for (let k = 0; k < 4; k++) { aH0[i + k] = hits ? hits[k] : -9; aH1[i + k] = hits ? hits[4 + k] : -9; aH2[i + k] = hits ? hits[8 + k] : -9; }
   }
   _work(r, u, dt, sim) {
-    const w = u.work, m = this.ctx.units.muzzle(r.id, 'build', false) || this.ctx.units.muzzle(r.id, 0, false),
+    const w = u.work, m = this.ctx.units.muzzle(r.id, 'build', false) || this.ctx.units.muzzle(r.id, 0, false); let
       sx = m ? m.x : r.x + Math.sin(r.h) * r.def.radius * 0.7, sy = m ? m.y : r.y + r.model.height * 0.8,
       sz = m ? m.z : r.z + Math.cos(r.h) * r.def.radius * 0.7;
     const t = sim.unit(w.id), T = this.time, reach = t ? t.def.radius * 0.72 : 1.6,
@@ -1220,6 +1220,8 @@ export class Fx {
       col[0] = 0.5; col[1] = 1.7; col[2] = 0.7;
     } else { col[0] = c.r * 1.5 + 0.12; col[1] = c.g * 1.5 + 0.12; col[2] = c.b * 1.5 + 0.12; }
     const heavy = (u.def.build?.power || 5) > 8, lines = heavy ? 3 : 2, cx = t ? t.x : w.x, cz = t ? t.z : w.z;
+    // with building anywhere the work may be at the other end of the basin: then the light comes down from above it
+    if (Math.hypot(cx - sx, cz - sz) > (u.def.build?.range || 0) + (t ? t.def.radius * 1.5 : 4) + 12) { sx = cx; sz = cz; sy = base + tall + 26; }
     for (let i = 0; i < lines; i++) { // each line of light sweeps its own path across the work
       const q = T * (1.5 + i * 0.35) + i * 2.1 + r.seed * 20, x = cx + Math.cos(q) * reach, z = cz + Math.sin(q * 1.31) * reach,
         y = base + (0.55 + 0.45 * Math.sin(q * 0.77)) * tall;

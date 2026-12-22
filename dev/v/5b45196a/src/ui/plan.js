@@ -23,11 +23,25 @@ export function planOf(sim, units) {
 /** Where a site stands in the line, in a few words. */
 export const turnOf = (sites, i) => (sites[i].frame ? `In work, ${Math.round(sites[i].frame.built * 100)}% done` : `${i + 1} of ${sites.length} in the plan`);
 
-/** The ghost of a site carried to x, z: { def, x, z, rot, ok, reason, still }. still: it is where it was. The same rules as the simulation's 'replan'. */
+/**
+ * The planned site, of any of our builders, that a building at x, z would stand on, or null. Edge to edge is no clash. Nor is the
+ * very same building on the very same spot when nobody of `crew` (ids) has it in his plan: they join whoever has, and it is one
+ * site, paid for once. Without a crew every overlap counts. `but`: a site that is about to leave its place.
+ */
+export function siteInWay(sim, owner, def, x, z, { crew = null, but = null } = {}) {
+  const room = half(DEFS[def]) - 0.1, here = { def, x, z };
+  for (const u of sim.unitsOf(owner)) for (const o of ordersOf(u)) {
+    if (same(o, but) || Math.max(Math.abs(o.x - x), Math.abs(o.z - z)) >= room + half(DEFS[o.def])) continue;
+    if (!crew || crew.has(u.id) || !same(o, here)) return o;
+  }
+  return null;
+}
+
+/** The ghost of a site carried to x, z: { def, x, z, rot, ok, reason, still, way }. still: it is where it was. way: the planned site it would stand on. The same rules as the simulation's 'replan'. */
 export function ghostOf(sim, owner, site, x, z) {
-  const r = sim.canPlace(owner, site.def, x, z, site.frame?.id || 0), still = same({ ...r, def: site.def }, site), room = half(DEFS[site.def]);
-  const clash = r.ok && !still && sim.unitsOf(owner).some(u => ordersOf(u).some(o => !same(o, site) && Math.max(Math.abs(o.x - r.x), Math.abs(o.z - r.z)) < room + half(DEFS[o.def]) - 0.1));
-  return { def: site.def, x: r.x, z: r.z, rot: site.rot, ok: r.ok && !clash, reason: clash ? 'Already in the plan' : r.reason || '', still };
+  const r = sim.canPlace(owner, site.def, x, z, site.frame?.id || 0), still = same({ ...r, def: site.def }, site);
+  const way = r.ok && !still ? siteInWay(sim, owner, site.def, r.x, r.z, { but: site }) : null;
+  return { def: site.def, x: r.x, z: r.z, rot: site.rot, ok: r.ok && !way, reason: way ? 'Already in the plan' : r.reason || '', still, way };
 }
 
 /** How far along a ray { o, d } it meets an upright box, or Infinity. The nearest one is what the player sees under the pointer. */

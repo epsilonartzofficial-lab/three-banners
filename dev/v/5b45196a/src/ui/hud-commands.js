@@ -183,13 +183,6 @@ export const buildersFor = (game, defId) => {
   return ownSelected(game).filter(u => canBuild(u) && buildList(u.def, unlocked).includes(defId));
 };
 
-/** Places already promised to earlier build orders of the same builders, so a row does not stack two sites on one spot. */
-export function orderedSites(game) {
-  const out = [];
-  for (const u of ownSelected(game)) for (const o of u.orders) if (o.type === 'build' && DEFS[o.def]) out.push({ x: o.x, z: o.z, half: padSize(DEFS[o.def]) / 2 });
-  return out;
-}
-
 /** A plain sentence about what a unit is doing right now, with progress 0..1 where there is any. */
 export function doing(sim, u) {
   if (u.built < 1) return { text: `Under construction, ${Math.round(u.built * 100)}%`, progress: u.built };

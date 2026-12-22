@@ -49,6 +49,7 @@ export class Sim {
     this.controllers = [];
     this.mission = null;
     this.lastId = 0;
+    this.ways = 0;                   // waypoints given out so far, see commands.js
     this.navSeen = 0;
     this.adjacencyDirty = true;
 

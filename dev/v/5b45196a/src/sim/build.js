@@ -5,7 +5,7 @@ import { GN, CELL, MAP_SIZE, cellOf } from './map.js';
 import { DT, edgeDist, isNum, clamp, halfSize } from './util.js';
 import { formationSpot } from './formation.js';
 import { setGoal } from './movement.js';
-import { rushed, rush } from './cheats.js';
+import { rushed, rush, armOf } from './cheats.js';
 
 const SITE_HP = 0.05;             // health share a site starts with
 const ABANDONED = 60;             // seconds without a builder before a site starts to rot
@@ -80,7 +80,7 @@ function workOn(sim, u, state, x, y, z, id, eff) {
   u.eff = eff;
 }
 
-export const inBuildRange = (u, target, extra = 0) => edgeDist(u.x, u.z, target) <= (u.def.build?.range || 0) + extra;
+export const inBuildRange = (sim, u, target) => edgeDist(u.x, u.z, target) <= armOf(sim, u);
 
 /** One builder adds its power to a construction site. */
 export function workSite(sim, u, site, state = 'build') {
@@ -276,7 +276,8 @@ function sendToRally(sim, f, u) {
   const fx = Math.sin(f.h), fz = Math.cos(f.h), out = halfSize(f.def) + 14;
   const aim = f.rally || { x: f.x + fx * out, z: f.z + fz * out };
   const spot = u.def.domain === 'air' ? aim : formationSpot(sim, u, aim.x, aim.z);
-  u.orders = [{ type: 'move', x: spot.x, z: spot.z, target: 0, def: null, rot: 0 }];
+  // the number of the flag goes with it: whoever moves the flag moves everybody who has not reached it yet
+  u.orders = [{ type: 'move', x: spot.x, z: spot.z, target: 0, def: null, rot: 0, ...(f.rally && { way: f.rally.way, gx: aim.x, gz: aim.z }) }];
   setGoal(sim, u, spot.x, spot.z);
 }
 
