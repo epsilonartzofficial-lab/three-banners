@@ -1,0 +1,352 @@
+/* The battle on a phone. Loaded after hud.css, and only hud-root[data-size=phone] is touched here, so a computer never notices.
+   Upright: one row on top, under it the small map with the objective and the flags beside it, then the radio. Round thumb
+   buttons on the right, and one thing at the bottom: the bar, a sheet, or the line of an order. [data-lying=yes] is a phone
+   on its side: the same pieces in the four corners. [data-lefty=yes] mirrors what the thumbs use.
+   --low is how far the lowest thing stays off the edge, --bar the height of the bar. The safe areas are map and nothing else. */
+
+[data-size=phone] {
+  --mm: 80px; --cut: 7px; --bar: 82px; --pic: 52px; --low: max(6px, var(--sb)); --side: 5px; --glass: rgba(14, 24, 22, .93);
+  --shade: 0 0 2px #000, 0 1px 3px rgba(0, 0, 0, .95), 0 0 9px rgba(0, 0, 0, .75);
+  --corner: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+
+/* ---------------------------------------------------------------- the top */
+[data-size=phone] .h-top {
+  inset: calc(4px + var(--st)) calc(var(--side) + var(--sr)) auto calc(var(--side) + var(--sl)); gap: 0 4px;
+  grid-template: 'res res clk' 34px 'map obj obj' auto 'map rel rel' 40px 'boss boss boss' auto 'radio radio radio' auto 'news news news' auto 'list list list' auto / var(--mm) minmax(0, 1fr) auto;
+}
+[data-size=phone] :is(.h-left, .h-mid, .h-right, .rel-slot, .rl-panel, .objectives, .objectives > .in) { display: contents; }
+[data-size=phone]:is(.rel-open, .obj-open, .map-big, .log-open) .h-top { z-index: 6; }
+
+/* the row: a plate drawn behind, so that a finger may land a little above it */
+[data-size=phone] .plate:is(.gauge, .clockbar) { height: 34px; padding: 0; background: none; clip-path: none; isolation: isolate; animation: none; }
+[data-size=phone] .plate:is(.gauge, .clockbar) > .in { position: static; display: flex; align-items: center; background: none; clip-path: none; }
+[data-size=phone] :is(.gauge, .clockbar)::before, [data-size=phone] :is(.gauge, .clockbar)::after { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--line); clip-path: var(--corner); }
+[data-size=phone] :is(.gauge, .clockbar)::after { inset: 1px; z-index: -1; background: var(--glass); }
+[data-size=phone] .gauges { grid-area: res; gap: 4px; }
+[data-size=phone] .gauge { flex: 1 1 0; width: auto; }
+[data-size=phone] .gauge > .in { gap: 4px; padding: 0 8px 3px 7px; }
+[data-size=phone] .gauge > .in::after { content: ''; position: absolute; inset: -6px 0 0; }
+[data-size=phone] .g-head { gap: 4px; }
+[data-size=phone] .g-head .ico { width: 14px; height: 14px; }
+[data-size=phone] :is(.g-name, .g-io, .g-store i) { display: none; }
+[data-size=phone] .g-store { font-size: 15px; }
+[data-size=phone] .g-flow { margin-left: auto; }
+[data-size=phone] .g-net { font-size: 14px; line-height: 1; }
+[data-size=phone] .g-bar { position: absolute; left: 1px; right: 8px; bottom: 1px; height: 3px; margin: 0; }
+[data-size=phone] .g-bar::after { display: none; }
+[data-size=phone] .gauge.short::before { background: var(--bad); }
+[data-size=phone] .gauge.short::after { background: #6b2417; animation: p-alarm 1.1s ease-in-out infinite; }
+[data-size=phone] .gauge.short :is(.g-net, .g-store b) { color: #ffb9a6; }
+@keyframes p-alarm { 50% { background: #241310; } }
+[data-size=phone] .clockbar { grid-area: clk; }
+[data-size=phone] .clockbar > .in { gap: 0; padding: 0 0 0 10px; }
+[data-size=phone] .k-time { min-width: 33px; font-size: 15px; }
+[data-size=phone] .k-speeds { margin: 0; background: none; }
+[data-size=phone] .k-step { display: none; }
+[data-size=phone] .k-btn { position: relative; min-width: 40px; height: 34px; background: none; font-size: 14px; }
+[data-size=phone] .k-btn::after { content: ''; position: absolute; inset: -6px 0 0; }
+[data-size=phone]:is([data-lying=yes], [data-tiny=yes]) .k-btn::after { bottom: -4px; }      /* the edge of the glass is too near above */
+[data-size=phone] .k-btn .ico { width: 18px; height: 18px; }
+[data-size=phone] .k-cycle { display: grid; }
+[data-size=phone] .k-btn.on { color: var(--warn); }
+
+/* the small map, and wide open */
+[data-size=phone] .mm-holder { grid-area: map; display: block; width: var(--mm); height: var(--mm); margin-top: 5px; }
+[data-size=phone] .minimap > .in { padding: 2px; }
+[data-size=phone] :is(.mm-open, .mm-x .txt, .mm-x kbd) { display: none; }
+[data-size=phone].map-big .mm-holder { --tab: 48px; --wide: min(100 * var(--vw) - 12px, 100 * var(--vh) - var(--st) - var(--low) - var(--bar) - 140px); --foot: calc(var(--low) + var(--bar) + 8px); }
+[data-size=phone].map-big .minimap { top: auto; bottom: var(--foot); }
+/* the way out sits on the corner of the map, not on the picture: above it, or beside it when the phone lies on its side */
+[data-size=phone] .mm-x { justify-content: center; width: 54px; padding: 0; }
+[data-size=phone] .mm-x .ico { width: 22px; height: 22px; }
+[data-size=phone].map-big .mm-x { top: auto; bottom: calc(var(--foot) + var(--wide)); }
+
+/* words without a box: the objective and the flags */
+[data-size=phone] .o-head { grid-area: obj; justify-self: start; width: auto; min-height: 40px; margin-top: 5px; padding: 0 8px 0 6px; gap: 7px; background: none; text-shadow: var(--shade); }
+[data-size=phone] .o-head::before { content: ''; flex: none; width: 8px; height: 8px; margin: 0 1px 0 3px; background: var(--me); transform: rotate(45deg); box-shadow: 0 0 0 1.5px #0b1312; }
+[data-size=phone] :is(.o-title, .o-count) { display: none; }
+[data-size=phone] .o-lead { display: block; font: 600 15px/1.15 var(--label); }
+[data-size=phone] .o-head .ico { width: 15px; height: 15px; color: var(--ink); filter: drop-shadow(0 0 2px #000); }
+[data-size=phone] .rl-strip { grid-area: rel; position: relative; isolation: isolate; justify-self: start; width: auto; min-height: 40px; padding: 0 9px; gap: 14px; background: none; }
+[data-size=phone] .rl-strip::before { content: ''; position: absolute; z-index: -1; inset: 6px 0 5px; background: rgba(9, 16, 15, .74); clip-path: var(--corner); }
+[data-size=phone] :is(.rl-title, .rl-arrow) { display: none; }
+[data-size=phone] .rl-chip { gap: 5px; }
+[data-size=phone] .rl-flag svg { width: 20px; height: 20px; }
+[data-size=phone] .rl-flag { box-shadow: 0 1px 4px rgba(0, 0, 0, .7); }
+[data-size=phone] .rl-chip-num { min-width: 0; font-size: 16px; }
+[data-size=phone] .rl-delta { left: 50%; top: 100%; margin-left: -20px; font-size: 15px; }
+
+/* what they open */
+[data-size=phone] :is(.o-list, .rl-body, .cm-log) { background: #12201d; box-shadow: inset 0 0 0 1px var(--line); overflow-y: auto; touch-action: pan-y; }
+[data-size=phone] .o-list { grid-area: list; margin-top: 6px; padding: 4px 6px 6px 12px; }
+[data-size=phone] .shut .o-list { display: none; }
+[data-size=phone] .o-look { width: 44px; height: 40px; }
+[data-size=phone] .o-log { display: block; border-top: 1px solid var(--line-soft); }
+[data-size=phone] .o-radio { width: 100%; min-height: 40px; font-size: 14px; color: var(--ink-2); text-align: left; }
+[data-size=phone] .rl-body { grid-area: list; margin-top: 6px; padding: 8px 14px 14px; border: 0; }
+[data-size=phone] .rl-x { display: grid; place-items: center; position: sticky; z-index: 2; top: -8px; width: 44px; height: 40px; margin: -8px -14px -32px auto; color: var(--ink-2); background: linear-gradient(#12201d, #12201d) 0 1px / calc(100% - 1px) 100% no-repeat; }
+[data-size=phone] .rl-x svg { width: 17px; height: 17px; }
+[data-size=phone] .rl-body .rl-tri { max-width: 270px; }
+
+/* ---------------------------------------------------------------- the radio: two lines, a small face */
+[data-size=phone] .comms-slot { grid-area: radio; width: auto; }
+[data-size=phone] .cm { --face: 42px; gap: 0; }
+[data-size=phone] .cm-box { margin-top: 6px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--line), inset 0 2px 0 var(--tint); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%); }
+[data-size=phone] .cm-face { min-height: 0; margin: 2px 0 0 1px; }
+[data-size=phone] .cm-body { height: 36px; margin: 6px 11px 6px 9px; padding: 0; overflow: hidden; font: 500 15px/18px var(--label); }
+[data-size=phone] :is(.cm-head, .cm-name, .cm-text) { display: inline; margin: 0; font-size: 15px; line-height: 18px; }
+[data-size=phone] .cm-name { margin-right: 6px; }
+[data-size=phone] .cm-role { display: none; }
+[data-size=phone] .cm-box.whole .cm-body, [data-size=phone].film .cm-body { height: auto; min-height: 36px; }
+[data-size=phone] .cm-box.forsworn { margin: 10px 4px 4px; background: none; box-shadow: none; clip-path: none; }
+[data-size=phone] .forsworn .cm-frame { inset: -4px; }
+[data-size=phone] .forsworn .cm-face { transform: none; }
+[data-size=phone] .cm-log-btn { display: none; }
+[data-size=phone] .cm-log { margin-top: 6px; }
+[data-size=phone] .cm-log:empty::after { content: 'Nothing on the radio yet.'; display: block; padding: 11px 14px; font: 500 14px/1.3 var(--label); color: var(--ink-2); }
+
+/* ---------------------------------------------------------------- the Hierarch, news and answers */
+[data-size=phone] .boss { grid-area: boss; width: 100%; margin-top: 6px; --cut: 7px; }
+[data-size=phone] .boss-in { min-height: 40px; padding: 5px 11px 7px; }
+[data-size=phone] .boss-top b { font-size: 15px; line-height: 1.1; }
+[data-size=phone] .boss-hp { font-size: 14px; line-height: 1.1; }
+[data-size=phone] .boss-bar { height: 6px; margin-top: 4px; }
+[data-size=phone] .toasts { position: static; grid-area: news; width: auto; transform: none; gap: 4px; padding-top: 6px; }
+[data-size=phone] .toasts:empty { display: none; }
+[data-size=phone] .toast { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 7px; padding: 4px 16px 5px; background: linear-gradient(90deg, transparent, rgba(13, 22, 20, .86) 12% 88%, transparent); text-shadow: 0 0 3px #000; }
+[data-size=phone] .toast span { font-size: 13px; }
+[data-size=phone] .toast b { font: 600 15px/1.2 var(--label); }
+[data-size=phone] .toast.warn { display: grid; max-width: 350px; padding: 6px 14px 8px; background: var(--glass); }
+[data-size=phone] .toast.warn span { font-size: 15px; }
+[data-size=phone] .toast.warn b { font: 500 14px/1.25 var(--label); }
+[data-size=phone] .notice { bottom: calc(var(--low) - var(--sb) + var(--bar) + 84px); max-width: calc(100% - 128px); padding: 5px 12px; font-size: 14px; line-height: 1.2; }
+[data-size=phone] .hud-tip { max-width: 272px; padding: 8px 11px 9px; font-size: 13px; }
+[data-size=phone] .hud-tip header b { font-size: 15px; }
+[data-size=phone] .hud-tip p { font: 500 14px/1.3 var(--label); }
+[data-size=phone] .tip-cost { font-size: 14px; margin-top: 5px; }
+
+/* ---------------------------------------------------------------- the bottom */
+[data-size=phone] .h-bottom { display: block; inset: auto calc(var(--side) + var(--sr)) var(--low) calc(var(--side) + var(--sl)); height: 0; }
+[data-size=phone] .dock { position: absolute; inset: auto 0 0; max-width: none; align-items: stretch; gap: 0; }
+[data-size=phone] :is(.dock-row, .modebar) { background: var(--glass); box-shadow: inset 0 0 0 1px var(--line); clip-path: var(--corner); pointer-events: auto; }
+[data-size=phone] .p-bar { position: relative; isolation: isolate; pointer-events: auto; }
+[data-size=phone] .p-bar::before, [data-size=phone] .p-bar::after { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--line); clip-path: var(--corner); }
+[data-size=phone] .p-bar::after { inset: 1px; z-index: -1; background: var(--glass); }
+
+/* the bar */
+[data-size=phone] .p-bar { display: grid; grid-template: 'face head' 30px 'face acts' minmax(0, 1fr) / var(--pic) minmax(0, 1fr); height: var(--bar); }
+[data-size=phone] .pb-face { grid-area: face; position: relative; display: grid; grid-template-rows: minmax(0, 1fr) 5px; margin: 1px 0 1px 1px; background: var(--well); overflow: hidden; clip-path: polygon(6px 0, 100% 0, 100% 100%, 0 100%, 0 6px); }
+[data-size=phone] .pb-face .pic { width: var(--pic); height: 100%; }
+[data-size=phone] .pb-hp { background: #050a09; width: 100%; }
+[data-size=phone] .pb-hp i { display: block; height: 100%; background: var(--good); transform-origin: 0 50%; transform: scaleX(var(--fill, 1)); }
+[data-size=phone] .pb-face.mid i { background: var(--warn); }
+[data-size=phone] .pb-face.low i { background: var(--bad); }
+[data-size=phone] .pb-head { grid-area: head; display: flex; align-items: center; gap: 8px; padding: 0 42px 0 8px; white-space: nowrap; }
+[data-size=phone] .pb-name { flex: none; font-size: 15px; }
+[data-size=phone] .pb-job { overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: var(--ink-2); }
+[data-size=phone] .pb-chain { position: relative; flex: none; display: flex; align-items: center; gap: 4px; margin-left: auto; height: 22px; padding: 0 7px; font-size: 13px; color: #1b1206; background: var(--me); }
+[data-size=phone] .pb-chain::after { content: ''; position: absolute; inset: -16px -4px -3px; }
+[data-size=phone] .pb-chain .ico { width: 14px; height: 14px; }
+[data-size=phone] .pb-x { position: absolute; z-index: 1; right: 0; top: -8px; width: 46px; height: 41px; display: grid; place-items: start center; padding-top: 15px; color: var(--ink-2); }
+[data-size=phone] .pb-x .ico { width: 17px; height: 17px; }
+[data-size=phone] .pb-acts { grid-area: acts; display: flex; gap: 3px; padding: 0 5px 5px; }
+[data-size=phone] .pa { position: relative; flex: 1 1 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; align-items: center; padding: 3px 1px 4px; background: var(--panel-2); color: var(--ink-2); overflow: hidden; }
+[data-size=phone] .pa:only-child { flex: 0 0 96px; }
+[data-size=phone] .pa .ico { width: 21px; height: 21px; }
+[data-size=phone] .pa-name { font-size: 12.5px; line-height: 12px; text-align: center; text-wrap: balance; }
+[data-size=phone] .pa:active { background: var(--copper-dim); }
+[data-size=phone] .pa-build { color: var(--ink); background: #33402a; }
+[data-size=phone] .pa-breach { color: var(--me); }
+[data-size=phone] .pa-breach.wait { color: var(--ink-3); }
+[data-size=phone] .pa.on { background: var(--copper); color: #14100b; }
+
+/* an order waits for its place: one line, and the way out */
+[data-size=phone] .modebar { min-height: 46px; gap: 8px; padding: 0 0 0 12px; border: 0; box-shadow: inset 0 0 0 1px var(--line), inset 0 2px 0 var(--me); font-size: 14px; line-height: 1.15; }
+[data-size=phone] .mode-x { width: auto; min-width: 72px; height: 46px; margin-left: auto; padding: 0 16px; font: 600 15px/1 var(--label); color: #14100b; background: var(--copper); }
+[data-size=phone] .mode-x .ico { display: none; }
+[data-size=phone] .mode-x .txt { display: block; }
+/* a planned building was tapped: what it is, and the two things to do with it */
+[data-size=phone] .modebar.site { display: grid; grid-template: 'name acts x' auto 'text acts x' auto / minmax(0, 1fr) auto 44px; align-content: center; gap: 2px 0; min-height: 58px; }
+[data-size=phone] .site b { grid-area: name; }
+[data-size=phone] .site > span { grid-area: text; font-size: 13px; }
+[data-size=phone] .site :is(b, span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-size=phone] .mode-acts { grid-area: acts; gap: 5px; padding-left: 8px; }
+[data-size=phone] .mode-act { min-width: 82px; height: 48px; padding: 0 12px; }
+[data-size=phone] .site .mode-x { grid-area: x; min-width: 44px; height: 48px; margin: 0; padding: 0; color: var(--ink-2); background: none; }
+[data-size=phone] .site .mode-x .ico { display: inline-grid; width: 17px; height: 17px; }
+[data-size=phone] .site .mode-x .txt { display: none; }
+[data-size=phone] .first-hint { align-self: center; padding: 6px 14px; font-size: 14px; }
+[data-size=phone].aiming :is(.p-bar, .dock-row, .sd-pair) { display: none; }
+
+/* the sheets take the place of the bar */
+[data-size=phone] .dock-row { position: relative; display: none; }
+[data-size=phone].sheet-up .p-bar { display: none; }
+[data-size=phone].sheet-up:not(.aiming) .dock-row { display: block; }
+[data-size=phone] .dock[data-sheet=build] :is(.card, .orders), [data-size=phone] .dock[data-sheet=more] .build { display: none; }
+[data-size=phone] .dock .plate { width: auto; max-width: none; padding: 0; background: none; clip-path: none; }
+[data-size=phone] .dock .plate > .in { background: none; clip-path: none; }
+[data-size=phone] .sheet-x { position: absolute; z-index: 1; right: 0; top: 0; width: 46px; height: 42px; display: grid; place-items: center; color: var(--ink-2); }
+[data-size=phone] .sheet-x .ico { width: 17px; height: 17px; }
+
+/* build: tiers or the queue, and one row that slides sideways */
+[data-size=phone] .build > .in { padding: 0 0 7px; gap: 3px; }
+[data-size=phone] :is(.b-tabs, .b-line) { height: 42px; padding: 0 48px 0 7px; }
+[data-size=phone] .tab { height: 42px; padding: 0 15px; }
+[data-size=phone] :is(.b-key, .b-crew, .b-acts) { display: none; }
+[data-size=phone] .b-queue { gap: 4px; touch-action: pan-x; }
+[data-size=phone] .chip { flex: none; width: 42px; height: 40px; }
+[data-size=phone] .chip.now { width: 52px; }
+[data-size=phone] .b-grid {
+  display: grid; grid-template: 76px / none; grid-auto-flow: column; grid-auto-columns: 77px; grid-auto-rows: auto; gap: 4px; padding: 0 22px 0 7px;
+  overflow-x: auto; scrollbar-width: none; touch-action: pan-x; overscroll-behavior: contain; -webkit-mask-image: linear-gradient(90deg, transparent, #000 7px calc(100% - 26px), transparent); mask-image: linear-gradient(90deg, transparent, #000 7px calc(100% - 26px), transparent);
+}
+[data-size=phone] .tile { grid-template-rows: minmax(0, 1fr) 15px 15px; }
+[data-size=phone] .t-cost { gap: 5px; line-height: 15px; }
+[data-size=phone] .tile kbd { display: none !important; }
+
+/* more: the numbers, every order, how to fire */
+[data-size=phone] .card > .in { padding: 9px 11px 0; }
+[data-size=phone] .u-one { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+[data-size=phone] :is(.u-pic, .card .u-breach) { display: none; }
+[data-size=phone] .u-top { padding-right: 40px; }
+[data-size=phone] .u-name { font-size: 16px; }
+[data-size=phone] .u-work { min-height: 0; }
+[data-size=phone] .u-job { white-space: normal; }
+[data-size=phone] .u-stats div { padding: 2px 2px 3px; }
+[data-size=phone] .m-head { padding-right: 40px; }
+[data-size=phone] .m-grid { grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); }
+[data-size=phone] .m-tile { height: 46px; }
+[data-size=phone] .orders > .in { padding: 7px; }
+[data-size=phone] .ob-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; }
+[data-size=phone] .ob { height: 50px; grid-template-rows: minmax(0, 1fr) auto; padding: 3px 1px 4px; }
+[data-size=phone] .ob .ico { width: 21px; height: 21px; margin: 0; }
+[data-size=phone] .ob kbd { display: none; }
+[data-size=phone] .ob-name { display: block; font-size: 12.5px; line-height: 12px; text-align: center; text-wrap: balance; }
+[data-size=phone] .st { height: 40px; font-size: 14px; }
+
+/* the thumbs: the Marshal with his health around him, engineers without work, factories */
+[data-size=phone] .side { position: absolute; inset: auto 0 calc(var(--bar) + 10px); width: auto; flex-direction: row; justify-content: flex-end; align-items: flex-end; gap: 8px; }
+[data-size=phone] :is(.sd-facs, .sd-groups) { display: none; }
+[data-size=phone] .sd-pair { flex: none; display: flex; flex-direction: column; gap: 9px; }
+[data-size=phone] .sd {
+  --ring: var(--good); display: grid; grid-template: 100% / 100%; place-items: center; width: 50px; height: 50px; padding: 5px; border: 0; border-radius: 50%; overflow: visible;
+  background: conic-gradient(var(--ring) calc(var(--fill, 0) * 360deg), rgba(9, 16, 15, .8) 0); box-shadow: 0 1px 6px rgba(0, 0, 0, .5);
+}
+[data-size=phone] .sd::before { content: ''; position: absolute; inset: 3.5px; border-radius: 50%; background: #16241f; }
+[data-size=phone] .sd:active::before { background: var(--copper-dim); }
+[data-size=phone] .sd .pic { position: relative; width: 40px; height: 40px; border-radius: 50%; }
+[data-size=phone] :is(.sd kbd, .sd-bar, .sd-text b, .sd-marshal .sd-text) { display: none; }
+[data-size=phone] .sd-text { position: absolute; right: -3px; top: -4px; }
+[data-size=phone] .sd-text span { min-width: 19px; padding: 2px 5px; border-radius: 10px; font: 600 14px/15px var(--label); text-align: center; color: var(--ink); background: #0b1312; box-shadow: 0 0 0 1.5px var(--ring); }
+[data-size=phone] .sd-marshal.mid { --ring: var(--warn); }
+[data-size=phone] .sd-marshal.low { --ring: var(--bad); }
+[data-size=phone] .sd-idle { --ring: var(--warn); --fill: 1; }
+[data-size=phone] .sd-idle.none { display: none; }
+[data-size=phone] .sd-fac { --ring: var(--alloy); }
+[data-size=phone] .sd-fac.none .sd-text span { color: #1b1206; background: var(--warn); }
+[data-size=phone] .alerts { flex: 1 1 0; gap: 0; align-items: flex-start; }
+[data-size=phone] .alerts li:not(.top) { display: none; }
+[data-size=phone] .al { position: relative; min-height: 40px; padding: 0 22px 0 0; background: linear-gradient(90deg, transparent, rgba(9, 16, 15, .62) 6% 72%, transparent); font-size: 14px; line-height: 1.15; text-align: left; text-shadow: var(--shade); gap: 6px; }
+[data-size=phone] .al::before { content: ''; width: 3px; height: 15px; background: currentColor; }
+[data-size=phone].map-big .side, [data-size=phone].rel-open .side, [data-size=phone] .dock[data-sheet=more] ~ .side { visibility: hidden; }
+[data-size=phone] .dock[data-sheet=build] ~ .side { bottom: 138px; }
+[data-size=phone] .dock[data-sheet=build] ~ .side .sd-pair { display: none; }
+
+/* ---------------------------------------------------------------- the question */
+[data-size=phone].asking .h-bottom { display: none; }
+[data-size=phone] .hud-choice { top: calc(50% + (var(--st) - var(--sb)) / 2); width: min(520px, calc(100% - 12px)); }
+[data-size=phone] .hud-choice > .plate { --cut: 12px; }
+[data-size=phone] .hud-choice > .plate > .in { padding: 12px 13px 11px; }
+[data-size=phone] .hud-choice header { gap: 11px; }
+[data-size=phone] .ch-face { width: 60px; height: 60px; }
+[data-size=phone] .ch-who { font-size: 14px; }
+[data-size=phone] .hud-choice h2 { font-size: 19px; margin: 1px 0 3px; }
+[data-size=phone] .hud-choice p { font-size: 14px; line-height: 1.35; }
+[data-size=phone] .ch-cards { grid-template-columns: 1fr; gap: 7px; margin-top: 10px; }
+[data-size=phone] .ch-card { padding: 9px 12px 10px; gap: 3px; }
+[data-size=phone] .ch-card b { font-size: 18px; }
+[data-size=phone] .ch-card span { font-size: 13.5px; line-height: 1.35; }
+[data-size=phone] .ch-time { margin-top: 10px; gap: 2px 8px; }
+
+/* ---------------------------------------------------------------- films */
+[data-size=phone].film .comms-slot { position: fixed; left: calc(8px + var(--sl)); right: calc(8px + var(--sr)); bottom: calc(9 * var(--vh) + 62px); }
+[data-size=phone].film .cm { --face: 54px; }
+[data-size=phone] .skip { right: calc(10px + var(--sr)); }
+
+/* ================================================================ on its side */
+[data-size=phone][data-lying=yes] .h-top { grid-template: 'res res boss clk' 34px 'map rel news obj' auto 'map . news list' auto 'radio radio radio list' auto 'body body body body' auto / var(--mm) minmax(130px, auto) minmax(0, 1fr) minmax(170px, auto); }
+[data-lying=yes] .gauges { width: 226px; }
+[data-lying=yes] .clockbar { justify-self: end; }
+[data-lying=yes] .rl-strip { margin-top: 5px; }
+[data-lying=yes] :is(.o-head) { justify-self: end; }
+[data-size=phone][data-lying=yes] .o-list { justify-self: end; width: 300px; margin-top: 0; }
+[data-lying=yes] .comms-slot { max-width: 380px; }
+[data-lying=yes] .boss { width: auto; max-width: 360px; margin: 0 6px; justify-self: center; align-self: start; min-width: min(100%, 220px); }
+[data-lying=yes] .toasts { justify-self: center; }
+[data-size=phone][data-lying=yes] .rl-body { grid-area: body; display: grid; grid-template-columns: 246px minmax(0, 1fr); gap: 0 20px; align-content: start; }
+[data-lying=yes] .rl-body > * { grid-column: 2; }
+[data-lying=yes] .rl-body > .rl-tri { grid-column: 1; grid-row: 1 / span 7; width: 246px; }
+[data-lying=yes] .rl-body > .rl-x { grid-row: 1; justify-self: end; }
+[data-lying=yes] .rl-body > .rl-effects { grid-row: 1; padding-right: 36px; }
+[data-lying=yes].rel-open :is(.mm-holder, .o-head, .dock) { display: none; }
+[data-lying=yes] .dock { left: auto; width: min(400px, 51%); }
+[data-size=phone][data-lying=yes] .side { inset: auto auto 0 0; max-width: 46%; flex-direction: column; align-items: flex-start; }
+[data-lying=yes] .sd-pair { flex-direction: row-reverse; }
+[data-size=phone][data-lying=yes] .alerts { flex: none; }
+[data-size=phone][data-lying=yes] .dock[data-sheet] ~ .side { bottom: 0; }
+[data-size=phone][data-lying=yes]:not(.map-big, .rel-open) .dock[data-sheet=more] ~ .side { visibility: visible; }
+[data-size=phone][data-lying=yes] .dock[data-sheet=build] ~ .side .sd-pair { display: flex; }
+[data-size=phone][data-lying=yes]:is(.map-big, .rel-open) .side { visibility: hidden; }
+[data-lying=yes] .notice { bottom: 134px; max-width: 280px; }
+[data-size=phone][data-lying=yes].map-big .mm-holder { --wide: min(100 * var(--vh) - var(--st) - var(--low) - 46px, 46 * var(--vw) - var(--sl)); }
+[data-size=phone][data-lying=yes].map-big .minimap { left: calc(var(--side) + var(--sl)); top: calc(43px + var(--st)); bottom: auto; transform: none; }
+[data-size=phone][data-lying=yes].map-big .mm-x { left: calc(var(--side) + var(--sl) + var(--wide)); right: auto; top: calc(43px + var(--st)); bottom: auto; border: 1px solid var(--line); border-left: 0; }
+[data-lying=yes].map-big :is(.toasts, .boss) { display: none; }
+[data-lying=yes].map-big .comms-slot { position: fixed; right: calc(var(--side) + var(--sr)); bottom: calc(var(--low) + var(--bar) + 8px); width: min(400px, 46%); }
+[data-lying=yes] .hud-choice { width: min(680px, calc(100% - var(--sl) - var(--sr) - 12px)); }
+[data-lying=yes] .ch-cards { grid-template-columns: 1fr 1fr; }
+[data-lying=yes] .ch-face { width: 50px; height: 50px; }
+[data-lying=yes].film .comms-slot { right: auto; width: 420px; max-width: 60%; bottom: calc(9 * var(--vh) + 10px); }
+
+/* ================================================================ small phones, and large ones with a large interface */
+[data-size=phone][data-tiny=yes] { --mm: 70px; --pic: 44px; }
+[data-tiny=yes] .pb-acts { gap: 2px; padding: 0 4px 4px; }
+[data-tiny=yes] :is(.pa-name, .ob-name) { font-size: 12px; line-height: 11.5px; letter-spacing: -.1px; }
+[data-tiny=yes] :is(.pa, .ob) { padding: 2px 0 3px; }
+[data-tiny=yes] :is(.pa, .ob) .ico { width: 19px; height: 19px; }
+[data-tiny=yes][data-lying=yes] .dock { width: min(400px, 57%); }
+[data-size=phone][data-tiny=yes][data-lying=yes] .side { max-width: 42%; }
+[data-size=phone][data-tiny=yes][data-lying=yes].map-big .mm-holder { --wide: min(100 * var(--vh) - var(--st) - var(--low) - 46px, 42 * var(--vw) - var(--sl)); }
+[data-tiny=yes][data-lying=yes] :is(.u-sub, .u-job) { display: none; }
+[data-size=phone][data-tiny=yes] .sd { width: 44px; height: 44px; padding: 4px; }
+[data-size=phone][data-tiny=yes] .sd .pic { width: 35px; height: 35px; }
+[data-size=phone][data-tiny=yes] .cm { --face: 26px; }
+[data-size=phone][data-tiny=yes]:not(.film) .cm-box:not(.whole) .cm-body { height: 18px; min-height: 18px; margin-block: 5px; }
+/* one line is thin: clear ground above and below it still answers the finger */
+[data-size=phone][data-tiny=yes] .cm-box:not(.forsworn) { margin: -1px 0 -6px; border: solid transparent; border-width: 6px 0; background-clip: padding-box; clip-path: none; }
+[data-size=phone][data-tiny=yes]:not([data-lying=yes]).asking .boss { visibility: hidden; }
+/* the X of the large map needs the room */
+[data-size=phone][data-tiny=yes].map-big .boss { display: none; }
+[data-size=phone][data-tiny=yes]:not([data-lying=yes]).map-big .toasts { padding-right: 58px; }
+
+/* ================================================================ left-handed */
+[data-size=phone][data-lefty=yes] .side { flex-direction: row-reverse; }
+[data-size=phone][data-lefty=yes] .alerts { align-items: flex-end; }
+[data-size=phone][data-lefty=yes] .p-bar { grid-template: 'head face' 30px 'acts face' minmax(0, 1fr) / minmax(0, 1fr) var(--pic); }
+[data-lefty=yes] .pb-face { margin: 1px 1px 1px 0; }
+[data-size=phone][data-lefty=yes] :is(.pb-head, .pb-acts) { flex-direction: row-reverse; }
+[data-size=phone][data-lefty=yes] .pb-head { padding: 0 8px 0 42px; }
+[data-size=phone][data-lefty=yes] .pb-chain { margin: 0 auto 0 0; }
+[data-size=phone][data-lefty=yes] .pb-x { right: auto; left: 0; }
+[data-size=phone][data-lefty=yes] .modebar { flex-direction: row-reverse; padding: 0 12px 0 0; }
+[data-size=phone][data-lefty=yes] .mode-x { margin: 0 auto 0 0; }
+[data-size=phone][data-lefty=yes][data-lying=yes] .dock { left: 0; right: auto; }
+[data-size=phone][data-lefty=yes][data-lying=yes] .side { inset: auto 0 0 auto; flex-direction: column; align-items: flex-end; }
+[data-size=phone][data-lefty=yes][data-lying=yes] .sd-pair { flex-direction: row; }
+[data-size=phone][data-lefty=yes][data-lying=yes].map-big .minimap { left: auto; right: calc(var(--side) + var(--sr)); }
+[data-size=phone][data-lefty=yes][data-lying=yes].map-big .mm-x { left: auto; right: calc(var(--side) + var(--sr) + var(--wide)); border-width: 1px 0 1px 1px; }
+[data-lefty=yes][data-lying=yes].map-big .comms-slot { right: auto; left: calc(var(--side) + var(--sl)); }
+
+/* ================================================================ hands that asked for a still picture */
+html[data-motion=still] .hud-root .gauge::after { animation: none; }
