@@ -18,7 +18,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Three war banners, gold, red and blue, over a salt desert at dawn. A fourth pole stands almost bare.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="version" content="0bf77ee8" data-day="22 Dec 2026">
+<meta name="version" content="84ab0109" data-day="22 Dec 2026">
 <meta name="channel" content="development">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -30,10 +30,10 @@
 <link rel="manifest" href="app.webmanifest">
 <meta name="theme-color" content="#0c1413">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230c1413'/%3E%3Cpath d='M5 5h6v18l-3-3-3 3z' fill='%23f2a31b'/%3E%3Cpath d='M13 5h6v18l-3-3-3 3z' fill='%23d8402f'/%3E%3Cpath d='M21 5h6v18l-3-3-3 3z' fill='%232f8fe0'/%3E%3C/svg%3E">
-<link rel="preload" href="v/0bf77ee8/css/fonts/saira-stencil-one.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="v/0bf77ee8/css/fonts/saira-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="v/0bf77ee8/css/fonts/saira.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="v/0bf77ee8/css/base.css">
+<link rel="preload" href="v/84ab0109/css/fonts/saira-stencil-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="v/84ab0109/css/fonts/saira-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="v/84ab0109/css/fonts/saira.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="v/84ab0109/css/base.css">
 <script>
   // The title waits for its letters, but never long.
   window.dressed = new Promise(done => {
@@ -42,11 +42,11 @@
     setTimeout(wear, 2800);
   });
 </script>
-<link rel="stylesheet" href="v/0bf77ee8/css/hud.css">
-<link rel="stylesheet" href="v/0bf77ee8/css/phone.css">
-<link rel="stylesheet" href="v/0bf77ee8/css/front.css">
-<link rel="stylesheet" href="v/0bf77ee8/css/cheats.css">
-<link rel="stylesheet" href="v/0bf77ee8/css/tier2.css">
+<link rel="stylesheet" href="v/84ab0109/css/hud.css">
+<link rel="stylesheet" href="v/84ab0109/css/phone.css">
+<link rel="stylesheet" href="v/84ab0109/css/front.css">
+<link rel="stylesheet" href="v/84ab0109/css/cheats.css">
+<link rel="stylesheet" href="v/84ab0109/css/tier2.css">
 <style>
   #boot { position: fixed; inset: 0; z-index: 30; display: grid; place-content: center; gap: 14px; text-align: center; background: #0c1413; color: #ece7d6; transition: opacity .5s; }
   #boot h1 { margin: 0; font: 400 clamp(32px, 7vw, 52px)/1.05 var(--display); }
@@ -54,7 +54,7 @@
   html:not(.dressed) #boot > * { visibility: hidden; }
   #boot.gone { opacity: 0; pointer-events: none; }
 </style>
-<script type="importmap">{ "imports": { "three": "./v/0bf77ee8/lib/three.module.js" } }</script>
+<script type="importmap">{ "imports": { "three": "./v/84ab0109/lib/three.module.js" } }</script>
 <script>
   // The newest version is on the server, and a phone may still hold the last one: look once, before anything starts.
   (async v => { if (v === 'dev') return; try { const n = (await (await fetch('version.json?' + Date.now(), { cache: 'no-store' })).json()).v; if (n !== v && !window.threeBanners && sessionStorage.getItem('tb.try') !== n) { sessionStorage.setItem('tb.try', n); location.replace('./?v=' + n); } } catch { /* offline, or no storage: play what is here */ } })(document.querySelector('meta[name=version]').content);
@@ -66,6 +66,6 @@
 <div id="caption" aria-live="off"><b></b><span></span></div>
 <div id="front"></div>
 <div id="boot"><h1>Three Banners</h1><p id="bootline">Raising the banners</p></div>
-<script type="module" src="v/0bf77ee8/src/main.js"></script>
+<script type="module" src="v/84ab0109/src/main.js"></script>
 </body>
 </html>
