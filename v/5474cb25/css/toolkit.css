@@ -1,0 +1,116 @@
+/* The toolkit in the battle, see hud-toolkit.js. It stands where the cheats stand and borrows their header, their cross and
+   their mark from cheats.css. toolkit-desk.js brings this file along, so the live game never asks for it. */
+.hud-root .toolkit { position: absolute; z-index: 7; width: 336px; }
+.toolkit > .in { display: flex; flex-direction: column; max-height: inherit; }
+.toolkit button { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.toolkit .ct-x { margin-left: auto; }
+.tk-tabs { flex: none; display: flex; gap: 2px; padding: 0 7px 7px; border-bottom: 1px solid var(--line-soft); }
+.tk-tab { flex: 1 1 auto; height: 30px; padding: 0 8px; font: 600 14px/1 var(--label); color: var(--ink-2); background: var(--panel-2); white-space: nowrap; }
+.tk-tab:hover, .tk-seg:hover, .tk-side:hover, .tk-act:hover, .tk-other:hover, .tk-step:hover { color: var(--ink); background: var(--panel-3); }
+.tk-tab[aria-pressed=true], .tk-seg[aria-pressed=true], .tk-side[aria-pressed=true] { color: var(--ink); background: var(--me-glow, rgba(242, 163, 27, .16)); box-shadow: inset 0 -2px 0 var(--me); }
+.tk-body { flex: 0 1 auto; min-height: 0; padding: 8px 7px 9px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.tk-hint, .tk-none { margin: 6px 7px 0; font-size: 14px; line-height: 1.35; color: var(--ink-3); }
+.tk-hint.on { color: var(--me-ink, var(--me)); }
+.tk-flag { display: inline-grid; vertical-align: -2px; margin-right: 5px; }
+
+/* the machine it is about */
+.tk-who { display: flex; align-items: center; gap: 10px; padding: 0 7px 8px; }
+.tk-who > :first-child { flex: none; width: 52px; height: 44px; object-fit: contain; }
+.tk-who > div { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.tk-who b { font: 600 17px/1.1 var(--label); }
+.tk-who span { font-size: 14px; line-height: 1; color: var(--ink-2); }
+.tk-other { flex: none; height: 32px; padding: 0 10px; font: 600 14px/1 var(--label); color: var(--ink-2); background: var(--panel-2); }
+.tk-segs { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 0 7px; }
+.tk-seg { height: 30px; font: 600 14px/1 var(--label); color: var(--ink-2); background: var(--panel-2); }
+
+/* one number: what it is and how much, and under it the slider with the usual value marked */
+.tk-group { margin-top: 10px; }
+.tk-group:first-child { margin-top: 0; }
+.tk-group h3 { margin: 0 0 1px; padding: 0 7px 4px; font: 600 14px/1.2 var(--label); color: var(--me-ink, var(--me)); border-bottom: 1px solid var(--line-soft); }
+.tk-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) 26px 66px; align-items: center; padding: 5px 7px 3px; }
+.tk-name { grid-column: 1 / 3; font-size: 15px; line-height: 1.2; color: var(--ink-2); }
+.tk-val { grid-column: 3 / -1; justify-self: end; margin-left: -120px; white-space: nowrap; font-size: 15px; line-height: 1.2; text-align: right; }
+.tk-row :is(.tk-name, .tk-val) { grid-row: 1; }
+.tk-name i, .tk-val i { font-style: normal; font-size: 13px; color: var(--ink-3); }
+.tk-name i::before, .tk-val i::before { content: ' '; white-space: pre; }
+.tk-val b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tk-row.off .tk-val b { color: var(--me-ink, var(--me)); }
+.tk-step { height: 26px; display: grid; place-items: center; font: 600 19px/1 var(--label); color: var(--ink-2); background: var(--panel-2); touch-action: manipulation; }
+.tk-undo { display: flex; align-items: center; justify-content: flex-end; gap: 4px; height: 26px; padding: 0 2px 0 6px; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+.tk-undo svg { flex: none; width: 14px; height: 14px; color: var(--me); }
+.tk-undo:hover { color: var(--ink); background: var(--panel-3); }
+.tk-undo[aria-disabled=true] { visibility: hidden; }
+.tk-slide { display: flex; margin: 0 5px; }
+.tk-slide input {
+  -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; margin: 0; height: 26px; background: none; cursor: pointer; --v: .5; --d: .5; --grip: 12px;
+  --at: calc(var(--grip) / 2 + var(--v) * (100% - var(--grip))); --home: calc(var(--grip) / 2 + var(--d) * (100% - var(--grip)));
+  --track: linear-gradient(90deg, transparent calc(var(--home) - 1px), var(--ink-2) 0 calc(var(--home) + 1px), transparent 0), linear-gradient(90deg, var(--well), var(--well)) 0 4px / 100% 4px no-repeat;
+}
+.tk-row.off .tk-slide input { --track: linear-gradient(90deg, transparent calc(var(--home) - 1px), var(--ink-2) 0 calc(var(--home) + 1px), transparent 0), linear-gradient(90deg, transparent min(var(--at), var(--home)), var(--me) 0 max(var(--at), var(--home)), transparent 0) 0 4px / 100% 4px no-repeat, linear-gradient(90deg, var(--well), var(--well)) 0 4px / 100% 4px no-repeat; }
+.tk-slide input:focus { outline: 0; }
+.tk-slide input::-webkit-slider-runnable-track { height: 12px; background: var(--track); }
+.tk-slide input::-moz-range-track { height: 12px; background: var(--track); }
+.tk-slide input::-webkit-slider-thumb { -webkit-appearance: none; width: var(--grip); height: 20px; margin-top: -4px; background: var(--ink); clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%); }
+.tk-slide input::-moz-range-thumb { width: var(--grip); height: 20px; border: 0; border-radius: 0; background: var(--ink); }
+
+/* four flags, and what stands under one of them */
+.tk-sides { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin-top: 6px; }
+.tk-side { display: grid; justify-items: center; align-content: center; gap: 4px; height: 48px; font: 600 13px/1 var(--label); color: var(--ink-2); background: var(--panel-2); }
+.tk-side svg { width: 20px; height: 20px; }
+.tk-shelf { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin-top: 6px; }
+.tk-tile { display: grid; justify-items: center; align-content: start; gap: 2px; min-width: 0; height: 70px; padding: 3px 2px 0; font-size: 13px; line-height: 1.05; text-align: center; color: var(--ink-2); background: var(--panel-2); }
+.tk-tile > :first-child { width: 100%; height: 38px; object-fit: contain; pointer-events: none; }
+.tk-tile:hover { color: var(--ink); background: var(--panel-3); }
+.tk-tile[aria-pressed=true] { color: var(--ink); background: var(--me-deep, #3b3216); box-shadow: inset 0 0 0 1px var(--me); }
+.tk-many { display: grid; grid-template-columns: 1fr 32px 40px 32px; align-items: center; padding: 0 7px; font-size: 15px; color: var(--ink-2); }
+.tk-many b { text-align: center; color: var(--ink); }
+.tk-many .tk-step { height: 30px; }
+.tk-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--line-soft); }
+.tk-tools > span { grid-column: 1 / -1; padding: 0 7px; font-size: 14px; color: var(--ink-3); }
+.tk-tools[hidden] { display: none; }
+.tk-act { height: 34px; padding: 0 10px; font: 600 15px/1 var(--label); color: var(--ink-2); background: var(--panel-2); }
+
+/* what differs */
+.tk-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.tk-list li { display: flex; align-items: center; gap: 4px; background: var(--panel-2); }
+.tk-what { flex: 1; min-width: 0; display: grid; gap: 3px; padding: 6px 7px; text-align: left; font-size: 14px; line-height: 1.2; color: var(--ink-2); }
+.tk-what:hover { color: var(--ink); background: var(--panel-3); }
+.tk-what b { font: 600 15px/1.2 var(--label); color: var(--ink); }
+.tk-what em { font-style: normal; font-weight: 600; color: var(--me-ink, var(--me)); }
+.tk-list .tk-undo { align-self: stretch; height: auto; padding: 0 10px; }
+.tk-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 9px; }
+.tk-copy { position: fixed; left: 0; top: 0; opacity: 0; font-size: 16px; }
+
+.toolkit-open :is(.toasts, .notice) { left: calc(50% - 182px); }
+.film .toolkit { display: none; }
+/* the large map and the question of the truce need the middle of the glass: it comes back after them */
+.hud-root:is(.map-big, .asking):not([data-size=phone]) .toolkit { visibility: hidden; }
+
+/* ================================================================ fingers and phones */
+[data-touch=yes] .tk-tab { height: 40px; }
+[data-touch=yes] :is(.tk-seg, .tk-act, .tk-other) { height: 40px; }
+[data-touch=yes] .tk-row { grid-template-columns: 44px minmax(0, 1fr) 44px 70px; padding: 7px 7px 5px; }
+[data-touch=yes] :is(.tk-step, .tk-undo, .tk-many .tk-step) { height: 40px; }
+[data-touch=yes] .tk-many { grid-template-columns: 1fr 48px 44px 48px; }
+[data-touch=yes] .tk-slide { touch-action: pan-y; }
+[data-touch=yes] .tk-slide input { --grip: 20px; height: 40px; pointer-events: none; }
+[data-touch=yes] .tk-slide input::-webkit-slider-thumb { height: 28px; margin-top: -8px; }
+
+[data-size=phone] .toolkit { position: static; width: auto; }
+[data-size=phone] .dock:not([data-sheet=toolkit]) .toolkit, [data-size=phone] .dock[data-sheet=toolkit] :is(.card, .orders, .build, .cheats) { display: none; }
+[data-size=phone] .dock[data-sheet=toolkit] ~ .side { visibility: hidden; }
+[data-size=phone] .tk-body { max-height: calc(100 * var(--vh) - var(--st) - var(--low) - 330px); touch-action: pan-y; }
+[data-size=phone] .tk-shelf { grid-template-columns: repeat(5, 1fr); }
+[data-lying=yes] .dock[data-sheet=toolkit] .first-hint { display: none; }
+[data-lying=yes] .tk-body { max-height: calc(100 * var(--vh) - var(--st) - var(--low) - 140px); }
+[data-lying=yes] .tk-shelf { grid-template-columns: repeat(6, 1fr); }
+[data-lying=yes]:has(.dock[data-sheet=toolkit]) .notice { left: 27%; }
+[data-lying=yes]:has(.dock[data-sheet=toolkit]) .toasts { justify-self: stretch; justify-items: start; margin-right: calc(min(400px, 51 * var(--vw)) - 160px); }   /* the panel is wider than the column of the objectives */
+/* with its entry the pause menu is one line too long for a phone on its side */
+@media (max-height: 480px) {
+  [data-hands=touch] .fr-pause:has(.fr-pennant:nth-child(8)) .fr-pennant { min-height: 41px; }
+  [data-hands=touch] .fr-pause:has(.fr-pennant:nth-child(8)) .fr-tag { display: none; }
+}
+/* both marks in one line, the cheats at the end of it */
+[data-size=phone] .ct-mark:not([hidden]) + .tk-mark { margin-right: 76px; }
+#rate:not(:empty) ~ #hud [data-size=phone] .ct-mark:not([hidden]) + .tk-mark { margin-right: 112px; }
