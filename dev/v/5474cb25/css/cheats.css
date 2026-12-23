@@ -1,0 +1,100 @@
+/* The cheats in the battle: the panel, and the two words near the clock. hud-cheats.js makes them. On a phone the panel is one
+   of the sheets, so its frame comes from phone.css. The section in the settings uses the rows of front.css, see the end. */
+.hud-root .cheats { position: absolute; z-index: 7; width: 272px; }
+.cheats > .in { display: flex; flex-direction: column; max-height: inherit; }
+.ct-head { flex: none; display: flex; align-items: center; gap: 9px; height: 38px; padding-left: 14px; }
+.ct-head b { font: 600 16px/1 var(--label); }
+.ct-count { font-size: 14px; color: var(--ink-3); }
+.ct-count.some { color: var(--me-ink, var(--me)); }
+.ct-none { height: 28px; margin-left: auto; padding: 0 11px; font: 600 14px/1 var(--label); color: var(--ink-2); background: var(--panel-3); }
+.ct-none:hover { color: var(--ink); }
+.ct-none + .ct-x { margin-left: 0; }
+.ct-none[hidden] + .ct-x { margin-left: auto; }
+.ct-x { width: 42px; height: 38px; display: grid; place-items: center; color: var(--ink-2); }
+.ct-x .ico { width: 16px; height: 16px; }
+.ct-x:hover { color: var(--ink); background: var(--panel-3); }
+.ct-body { flex: 0 1 auto; min-height: 0; padding: 0 7px 8px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+
+.ct-list { display: grid; gap: 2px; }
+.ct-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 30px; padding: 0 7px; text-align: left; font-size: 15px; color: var(--ink-2); }
+.ct-row:hover { background: rgba(192, 138, 90, .14); color: var(--ink); }
+.ct-row[aria-checked=true] { color: var(--ink); background: var(--me-glow, rgba(242, 163, 27, .13)); }
+.ct-knob { position: relative; flex: none; width: 34px; height: 16px; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); }
+.ct-knob::after { content: ''; position: absolute; left: 3px; top: 3px; width: 12px; height: 10px; background: var(--ink-3); transition: transform .14s; }
+.ct-row[aria-checked=true] .ct-knob::after { transform: translateX(16px); background: var(--me); }
+
+.ct-rels { margin-top: 7px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
+.ct-rels h3 { margin: 0; padding: 0 7px 3px; font: 600 14px/1.2 var(--label); color: var(--ink-3); }
+.ct-rel { display: grid; grid-template-columns: 20px auto 1fr 36px; align-items: center; gap: 0 8px; padding: 2px 7px 0; font-size: 15px; }
+.ct-flag { display: grid; }
+.ct-flag svg { width: 20px; height: 20px; }
+.ct-band { text-align: right; font-size: 14px; color: var(--ink-2); }
+.ct-num { text-align: right; font-size: 16px; }
+.ct-slide { grid-column: 1 / -1; display: flex; }
+.ct-slide input {
+  -webkit-appearance: none; appearance: none; flex: 1; margin: 0; height: 26px; background: none; cursor: pointer; --v: .5; --d: .5; --grip: 12px;
+  --at: calc(var(--grip) / 2 + var(--v) * (100% - var(--grip))); --home: calc(var(--grip) / 2 + var(--d) * (100% - var(--grip)));
+  --track: linear-gradient(90deg, #e2553d calc(var(--grip) / 2 + 25.5% - var(--grip) * .255), #e59a55 0 calc(var(--grip) / 2 + 40.5% - var(--grip) * .405), #d9cf9a 0 calc(var(--grip) / 2 + 60% - var(--grip) * .6), #a9d98c 0 calc(var(--grip) / 2 + 80% - var(--grip) * .8), #7fd6a2 0) 0 4px / 100% 4px no-repeat, linear-gradient(90deg, transparent calc(var(--home) - 1px), var(--ink-2) 0 calc(var(--home) + 1px), transparent 0) 0 0 / 100% 12px no-repeat;
+}
+.ct-slide input:focus { outline: 0; }
+.ct-slide input::-webkit-slider-runnable-track { height: 12px; background: var(--track); }
+.ct-slide input::-moz-range-track { height: 12px; background: var(--track); }
+.ct-slide input::-webkit-slider-thumb { -webkit-appearance: none; width: var(--grip); height: 20px; margin-top: -4px; background: var(--ink); clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%); }
+.ct-slide input::-moz-range-thumb { width: var(--grip); height: 20px; border: 0; border-radius: 0; background: var(--ink); }
+
+.ct-act { width: 100%; height: 34px; margin-top: 9px; padding: 0 10px; font: 600 15px/1 var(--label); color: var(--ink-2); background: var(--panel-2); }
+.ct-act:hover { color: var(--ink); background: var(--panel-3); }
+.cheats-open .toasts, .cheats-open[data-size=compact] .notice { left: calc(50% - 150px); }
+.film .cheats { display: none; }          /* a film has the whole glass, and the card of a row goes with it */
+
+/* two quiet words, with ground around them that answers the pointer */
+.ct-mark { position: relative; align-self: flex-end; height: 16px; margin: -2px 4px -2px 0; font: 600 14px/16px var(--label); color: var(--me-ink, var(--me)); text-shadow: 0 0 2px #000, 0 1px 3px rgba(0, 0, 0, .95), 0 0 9px rgba(0, 0, 0, .75); }
+.ct-mark::after { content: ''; position: absolute; inset: -4px -8px; }
+[data-touch=no] .ct-mark:hover { color: var(--ink); }
+
+/* ================================================================ fingers and phones */
+[data-touch=yes] .ct-row { height: 40px; }
+[data-touch=yes] .ct-act { height: 40px; }
+[data-touch=yes] .ct-x { height: 40px; }
+[data-touch=yes] .ct-none { position: relative; height: 32px; padding: 0 14px; }
+[data-touch=yes] .ct-none::after { content: ''; position: absolute; inset: -5px -4px; }
+[data-touch=yes] .ct-slide { touch-action: pan-y; }
+[data-touch=yes] .ct-slide input { --grip: 20px; height: 40px; pointer-events: none; }
+[data-touch=yes] .ct-slide input::-webkit-slider-thumb { height: 28px; margin-top: -8px; }
+
+[data-size=phone] .cheats { position: static; }
+[data-size=phone] .dock:not([data-sheet=cheats]) .cheats, [data-size=phone] .dock[data-sheet=cheats] :is(.card, .orders, .build), [data-size=phone] .ct-x { display: none; }
+[data-size=phone] .dock[data-sheet=cheats] ~ .side { visibility: hidden; }
+[data-size=phone] .ct-head { height: 42px; padding: 0 50px 0 13px; }
+[data-size=phone] .ct-body { max-height: calc(100 * var(--vh) - var(--st) - var(--low) - 200px); padding: 0 6px 7px; touch-action: pan-y; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+[data-size=phone] .ct-list { display: contents; }
+[data-size=phone] .ct-row { height: 42px; padding: 0 9px; background: var(--panel-2); }
+[data-size=phone] .ct-row[aria-checked=true] { background: var(--me-deep, #3b3216); box-shadow: inset 0 0 0 1px var(--copper-dim); }
+[data-size=phone] .ct-rels { grid-column: 1 / -1; order: 1; margin-top: 3px; padding-top: 4px; }
+[data-size=phone] .ct-rels h3 { display: none; }
+[data-size=phone] .ct-rel { grid-template-columns: 20px 64px minmax(0, 1fr) 52px 36px; padding: 0 7px 0 6px; }
+[data-size=phone] .ct-rel .ct-slide { grid-column: 3; grid-row: 1; }
+[data-size=phone] .ct-band { font-size: 13px; }
+[data-size=phone] .ct-act { height: 42px; margin: 0; }
+
+/* upright at the end of the row with the flags, on its side under the objective. The frame rate keeps its corner */
+[data-size=phone] .ct-mark { grid-area: rel; justify-self: end; align-self: center; height: 28px; margin: 1px 3px 0 0; line-height: 28px; }
+[data-size=phone] .ct-mark::after { inset: -6px -5px -6px -14px; }
+[data-size=phone][data-lying=yes] .ct-mark { grid-area: list; align-self: start; margin-top: 0; }
+[data-size=phone][data-lying=yes]:is(.obj-open, .sheet-up) .ct-mark { display: none; }
+#rate:not(:empty) ~ #hud [data-size=phone] .ct-mark { margin-right: 36px; }
+[data-lying=yes] .dock[data-sheet=cheats] .first-hint { display: none; }
+[data-lying=yes] .ct-body { max-height: calc(100 * var(--vh) - var(--st) - var(--low) - 90px); }
+[data-lying=yes] .ct-rel { grid-template-columns: 20px 58px minmax(0, 1fr) 46px 34px; }
+
+/* ================================================================ the section in the settings, and the end of a battle */
+.fr-set.is-press .fr-btn { justify-self: end; min-height: 42px; font-size: 18px; }
+.fr-set.is-press .fr-btn:disabled { opacity: .45; cursor: default; }
+.fr-set.is-cheat, .fr-set.is-press { grid-template-columns: minmax(0, 1fr) auto; }
+.fr[data-tab=cheats] .fr-reset { visibility: hidden; }
+.fr-cheated { font-size: 14px; color: var(--ink-3); }
+.fr-set.is-relation .fr-slide output { width: 92px; white-space: nowrap; }
+[data-hands=touch] .fr-stabs:has(> :nth-child(5)) .fr-stab { gap: 5px; }
+[data-hands=touch] .fr-set:is(.is-cheat, .is-press) { grid-template-columns: minmax(0, 1fr) auto; }
+@media (max-width: 420px) { [data-hands=touch] .fr-stabs:has(> :nth-child(5)) .fr-stab i { display: none; } }
+@media (max-width: 760px) { [data-hands=mouse] .fr-stabs:has(> :nth-child(5)) .fr-stab { font-size: 15px; } }
